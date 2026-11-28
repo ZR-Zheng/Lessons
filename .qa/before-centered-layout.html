@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#edf5f8">
+  <meta name="application-name" content="篮球">
+  <title>篮球 · 飞鱼队数学互动课件</title>
+  <!-- 篮球标签页图标直接嵌入本文件，离线打开也可以显示。 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2229.5%22%20fill%3D%22%23f7a13d%22%20stroke%3D%22%2399491f%22%20stroke-width%3D%222.3%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2399491f%22%20stroke-width%3D%222.3%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M3%2032h58M32%203v58M11.3%2010.9C30%2020%2030%2044%2011.3%2053.1M52.7%2010.9C34%2020%2034%2044%2052.7%2053.1%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+  <style>
+    /* 画面尺寸随屏幕调整；每个整数刻度的间距为 --unit。 */
+    :root {
+      color-scheme: light;
+      --ink: #203c53;
+      --muted: #728795;
+      --blue: #2474ad;
+      --line: #dce7ed;
+      --unit: clamp(40px, 5vh, 62px);
+      --ball-size: calc(var(--unit) * .84);
+      --headroom: calc(var(--unit) * .62);
+      --axis-width: 54px;
+      --max: 7;
+      --players: 3;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 2% 0%, #dceef5 0, transparent 45%),
+        radial-gradient(ellipse at 100% 100%, #e5f0e9 0, transparent 42%), #edf5f8;
+      -webkit-user-select: none;
+      user-select: none;
+      overscroll-behavior: none;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button, .ball { touch-action: manipulation; }
+    button:focus-visible { outline: 3px solid #176da6; outline-offset: 5px; }
+    button:disabled { cursor: default; }
+    svg { display: block; flex-shrink: 0; pointer-events: none; }
+    .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .app { width: min(1180px, 100%); margin: 0 auto; padding: 26px 36px 22px; }
+    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 23px; }
+    .heading { display: flex; align-items: center; gap: 17px; min-width: 0; }
+    .team-mark {
+      width: 66px; height: 66px; display: grid; place-items: center;
+      background: #dcecf3; border: 1px solid #c9e0eb; border-radius: 22px; color: var(--blue);
+    }
+    .eyebrow { margin: 0 0 7px; color: #57809a; font-size: 13px; letter-spacing: .16em; font-weight: 700; }
+    h1 { margin: 0; font-size: clamp(23px, 3.1vw, 36px); letter-spacing: .025em; line-height: 1.35; }
+    .subheading { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+    .button {
+      min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      padding: 11px 19px; border: 1px solid #d8e3e9; border-radius: 14px;
+      background: #fff; font-size: 15px; font-weight: 700; white-space: nowrap;
+      transition: background .15s, box-shadow .15s, transform .15s;
+    }
+    .button:hover { background: #f3f8fb; box-shadow: 0 3px 9px #203c5308; }
+    .button:active { transform: translateY(1px); }
+    .button svg { width: 20px; height: 20px; }
+    .fullscreen { background: #ffffff80; flex-shrink: 0; }
+    [hidden] { display: none !important; }
+    .header-actions { display: flex; align-items: center; gap: 13px; flex-shrink: 0; }
+    .scene-tabs { display: inline-flex; gap: 4px; padding: 5px; border: 1px solid #d4e3ec; border-radius: 16px; background: #e0edf4; }
+    .scene-tab { min-height: 44px; padding: 9px 16px; border: 0; border-radius: 11px; color: #6b879b; background: transparent; font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .scene-tab[aria-selected="true"] { color: #276e9c; background: #fff; box-shadow: 0 2px 7px #20415c0c; }
+    .scene-tab:hover { color: #276e9c; }
+    .storage-panel {
+      display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 10px;
+      border-bottom: 1px dashed #c1d5e2; border-radius: 7px 7px 0 0;
+      transition: background .15s, border-color .15s, box-shadow .15s;
+    }
+    .storage-panel.drop-target { background: #e1f1fb; border-color: #347caa; box-shadow: 0 0 0 2px #347caa25; }
+    .storage-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex-shrink: 0; }
+    .storage-heading h2 { margin: 0; color: #638399; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .storage-count { color: #8098a8; white-space: nowrap; font-size: 12px; }
+    .storage-content { position: relative; min-width: 0; flex: 1; }
+    .storage-balls {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--ball-size) + 10px), 1fr));
+      justify-items: center; align-content: start; gap: 13px 0; min-height: calc(var(--ball-size) + 14px); padding: 7px 0;
+    }
+    .storage-balls > .ball:not(.dragging) { position: relative; transform: none; }
+    .storage-placeholder { width: var(--ball-size); height: var(--ball-size); }
+    .storage-empty {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      gap: 8px; color: #91a7b6; font-size: 12px; pointer-events: none; white-space: nowrap;
+    }
+    .storage-empty[hidden] { display: none; }
+    .storage-empty svg { width: 24px; height: 24px; opacity: .3; }
+    .board {
+      padding: 21px 28px 22px; border: 1px solid #e1eaf0; border-radius: 27px;
+      background: #fff; box-shadow: 0 12px 38px #35577109, 0 2px 5px #35577104;
+    }
+    .board-toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px; margin-bottom: 16px; }
+    .legend { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+    .legend-ball { width: 28px; height: 28px; }
+    .legend strong { color: #c36122; }
+    .toggle { min-height: 44px; padding: 9px 14px; border-color: transparent; color: #50768e; background: #f1f6f9; font-size: 14px; }
+    .axis-heading { font-size: 16px; font-weight: 700; margin: 0 0 4px 5px; }
+    .graph { display: grid; grid-template-columns: var(--axis-width) minmax(0, 1fr); }
+    .y-axis { position: relative; height: calc(var(--unit) * var(--max) + var(--headroom)); }
+    .tick { position: absolute; right: 17px; font-size: 18px; font-weight: 600; transform: translateY(50%); line-height: 1; font-variant-numeric: tabular-nums; }
+    .plot { position: relative; height: calc(var(--unit) * var(--max) + var(--headroom)); }
+    .grid-lines, .lanes, .ball-layer { position: absolute; inset: 0; }
+    .grid-lines { pointer-events: none; z-index: 1; }
+    .grid-line { position: absolute; width: 100%; height: 1px; background: #e7eef2; }
+    .grid-line.baseline { height: 2px; background: #8ba2b2; }
+    .plot::before {
+      content: ""; position: absolute; z-index: 3; bottom: 0; left: -1px;
+      width: 2px; height: 100%; background: #8ba2b2;
+    }
+    .y-axis::after {
+      content: ""; position: absolute; top: -5px; right: -5px; z-index: 4;
+      border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid #8ba2b2;
+    }
+    .plot::after {
+      content: ""; position: absolute; bottom: -4px; right: -7px; z-index: 4;
+      border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 9px solid #8ba2b2;
+    }
+    .lanes { display: grid; grid-template-columns: repeat(var(--players), minmax(0, 1fr)); }
+    .lane { position: relative; margin: 0 12%; border-radius: 17px 17px 0 0; background: #f4f8fc; transition: background .15s, box-shadow .15s; }
+    .lane:nth-child(3n + 2) { background: #f1f8f5; }
+    .lane:nth-child(3n) { background: #fff7ee; }
+    .lane.drop-target { background: #e0f1fb; box-shadow: inset 0 0 0 2px #75b4dd; }
+    .lane.drop-full { background: #fff0e6; box-shadow: inset 0 0 0 2px #eaa672; }
+    .drop-hint { position: absolute; top: 7px; left: 0; right: 0; text-align: center; color: #397da6; font-size: 12px; font-weight: 700; opacity: 0; }
+    .drop-target .drop-hint, .drop-full .drop-hint { opacity: 1; }
+    .drop-full .drop-hint { color: #b46d32; }
+    .empty-hint { position: absolute; bottom: calc(var(--unit) * .65); left: 3px; right: 3px; text-align: center; color: #92a6b3; font-size: 13px; line-height: 1.8; pointer-events: none; }
+    .ball-layer { z-index: 5; pointer-events: none; }
+    .ball {
+      position: absolute; width: var(--ball-size); height: var(--ball-size); padding: 0; border: 0;
+      border-radius: 50%; background: none; transform: translateX(-50%); cursor: grab;
+      pointer-events: auto; touch-action: none; -webkit-user-drag: none; -webkit-touch-callout: none;
+      filter: drop-shadow(0 2px 2px #9d4b2020); will-change: transform;
+    }
+    .ball svg { width: 100%; height: 100%; overflow: visible; }
+    .ball:hover { filter: drop-shadow(0 3px 4px #9d4b2040); }
+    /* 普通换列显示红色阴影；回原列、或均分后从暂存区重新分配时不显示。 */
+    .ball.moved { box-shadow: 0 0 0 3px #be1e2de6, 0 0 12px 4px #d21e2db8; }
+    .ball.dragging {
+      position: fixed; z-index: 100; bottom: auto; transform: scale(1.12); cursor: grabbing;
+      filter: drop-shadow(0 9px 7px #6e482638);
+    }
+    body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
+    .x-caption { height: 30px; margin-top: 5px; text-align: right; font-size: 15px; font-weight: 700; }
+    .player-controls { display: grid; grid-template-columns: repeat(var(--players), minmax(0, 1fr)); margin-left: var(--axis-width); gap: 12px; }
+    .player-card { border: 1px solid #e3edf3; border-radius: 17px; padding: 12px 8px; text-align: center; background: #f7fafc; }
+    .player-card:nth-child(3n + 2) { border-color: #dfebe5; background: #f5faf7; }
+    .player-card:nth-child(3n) { border-color: #f1e4d4; background: #fff9f2; }
+    .player-name { margin: 0; font-size: 19px; line-height: 1.4; font-weight: 700; }
+    .player-name::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 8px 2px 0; border-radius: 50%; background: #78a8cf; }
+    .player-card:nth-child(3n + 2) .player-name::before { background: #7bae98; }
+    .player-card:nth-child(3n) .player-name::before { background: #e5a45e; }
+    .quantity { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin: 4px 0 0; color: #6d8290; font-size: 15px; }
+    .quantity output { min-width: 1.1em; color: var(--ink); font-size: 29px; line-height: 1.3; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .quantity.hidden output { color: #93a6b3; }
+    .counter-buttons { display: flex; justify-content: center; gap: 15px; }
+    .counter-button {
+      display: grid; place-items: center; width: 52px; height: 48px; padding: 0; border-radius: 13px;
+      border: 1px solid #d6e5ee; color: #397aa6; background: #f2f7fb;
+      font-size: 31px; font-weight: 500; line-height: 1; transition: background .15s, transform .15s;
+    }
+    .counter-button:hover { background: #e5f0f8; }
+    .counter-button:active { transform: scale(.94); }
+    .counter-button.plus { border-color: #347caa; color: #fff; background: #347caa; }
+    .counter-button.plus:hover { background: #266a98; }
+    .counter-button.plus[aria-disabled="true"] { border-color: #95b7cd; background: #95b7cd; }
+    .counter-button:disabled { color: #b9c8d2; background: #f6f8fa; border-color: #e8eef2; }
+    .limit-flash { animation: warm-pulse .55s ease-in-out 2; }
+    @keyframes warm-pulse { 50% { background: #fff0df; box-shadow: 0 0 0 3px #f4bd7c; } }
+    .below-board { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 20px 2px 0; }
+    .help { display: flex; align-items: center; gap: 9px; margin: 0; color: #6c8798; font-size: 14px; line-height: 1.7; }
+    .help svg { width: 22px; height: 22px; }
+    .actions { display: flex; gap: 11px; }
+    .reset { border-color: #c6dbe9; background: #e2eef6; color: #356e96; }
+    .reset:hover { background: #d8e9f4; }
+    .clear { color: #7b8e9a; background: #ffffff90; border-color: #dce5eb; }
+    .toast {
+      position: fixed; z-index: 200; left: 50%; bottom: 24px; max-width: calc(100% - 32px); width: max-content;
+      padding: 14px 23px; border: 1px solid #f1d8b6; border-radius: 16px; color: #845123; background: #fff8eb;
+      box-shadow: 0 6px 28px #203c531a; font-size: 17px; font-weight: 700; text-align: center;
+      transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+    }
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+    dialog { width: min(430px, calc(100% - 36px)); padding: 30px; border: 1px solid #dfebf0; border-radius: 24px; color: var(--ink); background: white; box-shadow: 0 24px 100px #173b5333; }
+    dialog::backdrop { background: #18384e60; backdrop-filter: blur(3px); }
+    .dialog-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 17px; color: #bc7438; background: #fff0df; }
+    .dialog-icon svg { width: 26px; height: 26px; }
+    dialog h2 { margin: 18px 0 10px; font-size: 24px; }
+    dialog p { margin: 0; color: #748694; line-height: 1.8; font-size: 16px; }
+    .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 25px; }
+    .confirm { color: #fff; background: #c8793d; border-color: #c8793d; }
+    .confirm:hover { background: #b86b32; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+    /* 平均数场景的坐标比例独立设置，不修改原投篮统计图的尺寸和数据。 */
+    .average-scene {
+      --avg-axis-width: 112px;
+      --avg-note-width: 0px;
+      --avg-badge-width: clamp(84px, calc(100% / var(--avg-players) / 2 - 75px), 120px);
+      --avg-value-size: 18px;
+      --avg-tick-room: 52px;
+      --avg-handle-size: 52px;
+      --avg-plot-height: calc(var(--unit) * var(--max) + var(--headroom));
+      --avg-players: 3;
+    }
+    .avg-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    .avg-settings { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+    .avg-settings label { color: #668196; font-size: 14px; }
+    .avg-settings input {
+      width: 94px; min-height: 44px; padding: 8px 9px; border: 1px solid #c6dbe8; border-radius: 11px;
+      color: var(--ink); background: #f8fbfd; font: inherit; font-size: 17px;
+      -webkit-user-select: text; user-select: text;
+    }
+    .avg-settings input:focus-visible { outline: 3px solid #a2c9e2; outline-offset: 2px; }
+    .avg-settings input[aria-invalid="true"] { border-color: #cf3546; background: #fff7f7; }
+    .avg-settings .button { min-height: 44px; padding: 8px 14px; font-size: 14px; }
+    .avg-scale-field { display: flex; align-items: center; gap: 6px; }
+    .avg-settings .button.avg-keypad-toggle { width: 44px; min-width: 44px; padding: 8px; color: #347caa; background: #f2f7fb; }
+    .avg-keypad-toggle[aria-expanded="true"] { border-color: #73a8cc; background: #e2f0fa; }
+    .avg-keypad {
+      position: fixed; z-index: 250; width: min(264px, calc(100vw - 24px)); padding: 14px;
+      overflow: auto; border: 1px solid #c8dce9; border-radius: 19px; color: var(--ink); background: #fff;
+      box-shadow: 0 14px 45px #244b6833, 0 3px 10px #244b6812; overscroll-behavior: contain;
+    }
+    .avg-keypad-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+    .avg-keypad-header h2 { margin: 0; font-size: 15px; }
+    .avg-keypad-close { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; color: #718b9d; background: #f0f5f8; font-size: 23px; line-height: 1; }
+    .avg-keypad-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .avg-keypad-key { min-width: 0; min-height: 48px; padding: 7px 4px; border: 1px solid #d5e4ee; border-radius: 11px; color: #2d5c7c; background: #f4f8fc; font-size: 24px; font-weight: 700; }
+    .avg-keypad-key:hover { background: #e4f0f9; }
+    .avg-keypad-key:active { background: #d5e9f8; }
+    .avg-keypad-key.utility { font-size: 14px; color: #6b8496; }
+    .avg-keypad-help { margin: 9px 0 0; color: #7b91a0; font-size: 11px; line-height: 1.6; }
+    .avg-keypad-error { margin: 9px 0 0; color: #b92f3e; font-size: 13px; line-height: 1.6; }
+    .avg-keypad-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .avg-keypad-actions .button { min-width: 0; }
+    .avg-settings .avg-keypad-confirm { color: #fff; border-color: #347caa; background: #347caa; }
+    .avg-settings .avg-keypad-confirm:hover { background: #266a98; }
+    .avg-scale-error { margin: 0 0 12px; color: #b92f3e; font-size: 14px; line-height: 1.6; text-align: right; }
+    .avg-axis-heading { margin: 0 0 0 calc(var(--avg-axis-width) - 34px); font-size: 15px; font-weight: 700; }
+    .avg-labels {
+      display: grid; grid-template-columns: repeat(var(--avg-players), minmax(0, 1fr));
+      margin-left: var(--avg-axis-width); margin-right: var(--avg-note-width);
+    }
+    .avg-labels { align-items: stretch; margin-top: 10px; gap: 12px; }
+    .avg-player-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 9px 8px 12px; border: 1px solid #e3edf3; border-radius: 17px; background: #f7fafc; }
+    .avg-player-card:nth-child(3n + 2) { border-color: #dfebe5; background: #f5faf7; }
+    .avg-player-card:nth-child(3n) { border-color: #f1e4d4; background: #fff9f2; }
+    .avg-player-card .counter-buttons { margin-top: auto; }
+    .avg-column-label { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; min-height: 44px; font-size: 16px; font-weight: 700; text-align: center; }
+    .avg-column-label > span:first-child { white-space: nowrap; }
+    .avg-column-label .avg-label-number { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    .avg-column-label output { color: #b56826; font-size: 21px; font-variant-numeric: tabular-nums; }
+    .avg-replace-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-left: 4px; padding: 7px 9px; border: 1px solid #e9c99f; border-radius: 11px; color: #975c26; background: #fff1df; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .avg-replace-button:hover { background: #ffe7c8; }
+    .avg-replace-button svg { width: 16px; height: 16px; }
+    .replace-compact { display: none; }
+    .avg-graph { position: relative; display: grid; grid-template-columns: var(--avg-axis-width) minmax(0, 1fr); }
+    .avg-y-axis, .avg-plot, .avg-mean-note { position: relative; height: var(--avg-plot-height); }
+    .avg-mean-note { position: absolute; top: 0; left: var(--avg-axis-width); right: 0; z-index: 7; pointer-events: none; }
+    .avg-y-axis::after {
+      content: ""; position: absolute; top: -7px; right: -5px; z-index: 4;
+      border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid #8ba2b2;
+    }
+    .avg-tick { position: absolute; right: 13px; line-height: 1; transform: translateY(50%); color: #516c80; font-size: 16px; font-variant-numeric: tabular-nums; }
+    .avg-grid-lines, .avg-columns { position: absolute; inset: 0; }
+    .avg-grid-lines { z-index: 1; pointer-events: none; }
+    .avg-grid-line { position: absolute; left: 0; right: 0; height: 1px; background: #e3edf2; }
+    .avg-grid-line.baseline { height: 2px; background: #8ba2b2; }
+    .avg-plot::before { content: ""; position: absolute; bottom: 0; left: -1px; z-index: 3; width: 2px; height: 100%; background: #8ba2b2; }
+    .avg-plot::after {
+      content: ""; position: absolute; bottom: -4px; right: -7px; z-index: 3;
+      border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 9px solid #8ba2b2;
+    }
+    .avg-columns { display: grid; grid-template-columns: repeat(var(--avg-players), minmax(0, 1fr)); }
+    .avg-column { position: relative; min-width: 0; }
+    .avg-column::before { content: ""; position: absolute; inset: 0 12%; border-radius: 15px 15px 0 0; background: #f3f8fc; }
+    .avg-column:nth-child(3n + 2)::before { background: #f1f8f5; }
+    .avg-column:nth-child(3n)::before { background: #fff7ed; }
+    .avg-bar {
+      position: absolute; left: 50%; bottom: 0; z-index: 2; width: clamp(44px, 7vw, 94px);
+      transform: translateX(-50%); border-radius: 13px 13px 3px 3px; overflow: hidden;
+      background: linear-gradient(90deg, #ed8c31, #ffbd68 48%, #efa147);
+      box-shadow: inset 0 0 0 1px #d77b2e70;
+    }
+    .avg-bar::before { content: ""; position: absolute; top: 0; bottom: 0; left: 49%; width: 2px; background: #ad5f263b; }
+    .avg-bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to top, transparent 0, transparent 35px, #ad5f2633 35px, #ad5f2633 37px); }
+    .avg-handle {
+      position: absolute; left: 50%; z-index: 6; width: var(--avg-handle-size); height: var(--avg-handle-size);
+      transform: translateX(-50%); padding: 2px; border: 3px solid #fff; border-radius: 50%; background: #fff;
+      box-shadow: 0 3px 9px #9c59152b; cursor: ns-resize; touch-action: none; -webkit-touch-callout: none;
+    }
+    .avg-handle svg { width: 100%; height: 100%; }
+    .avg-handle::after { content: "↕"; position: absolute; right: -9px; bottom: -2px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid #d5e3eb; border-radius: 50%; color: #347caa; background: #fff; font-size: 16px; line-height: 1; pointer-events: none; }
+    .avg-handle:hover, .avg-handle.is-adjusting { box-shadow: 0 0 0 3px #ed9d3f40, 0 5px 13px #9c591540; }
+    /* 上限不超过10时，每颗球占一个整数单位；箭头手柄单独提示，避免多算一颗篮球。 */
+    .avg-unit-balls { position: absolute; inset: 0 28px 0 0; z-index: 2; pointer-events: none; }
+    .avg-unit-ball { position: absolute; left: 50%; width: var(--avg-icon-size, 12px); height: var(--avg-icon-size, 12px); transform: translateX(-50%); }
+    .avg-unit-ball.is-top-ball { pointer-events: auto; cursor: ns-resize; touch-action: none; }
+    .average-scene.is-pictograph .avg-handle { padding: 0; border: 0; background: transparent; box-shadow: none; }
+    .average-scene.is-pictograph .avg-handle svg { display: none; }
+    .average-scene.is-pictograph .avg-handle::after { right: 0; bottom: calc(50% - 11px); width: 22px; height: 22px; font-size: 18px; box-shadow: 0 2px 5px #346a8b1a; }
+    .average-scene.is-pictograph .avg-handle:hover::after,
+    .average-scene.is-pictograph .avg-handle.is-adjusting::after { color: #fff; border-color: #347caa; background: #347caa; box-shadow: 0 0 0 3px #347caa20; }
+    body.is-average-dragging, body.is-average-dragging * { cursor: ns-resize !important; }
+    /* 红线、轴旁数值和右侧标注共享未四舍五入的百分比位置。 */
+    .avg-mean-line { position: absolute; left: 0; right: 0; z-index: 4; height: 0; pointer-events: none; }
+    .avg-mean-line::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: 2px dashed #cf3546; }
+    .avg-axis-mean { position: absolute; right: var(--avg-tick-room); z-index: 5; padding: 4px 5px; border-radius: 6px; color: #b72d3e; background: #ffedf0; font-size: 14px; font-weight: 800; line-height: 1.2; transform: translateY(50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .avg-axis-mean::after { content: ""; position: absolute; right: -5px; top: calc(50% - 4px); border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 5px solid #f9c3cb; }
+    /* 标注始终位于图表最右侧；大屏利用末列旁的空白，窄屏使用紧凑侧栏。 */
+    .avg-mean-badge { position: absolute; right: 0; width: var(--avg-badge-width); bottom: clamp(var(--avg-badge-clearance, 40px), var(--avg-mean-position, 20%), calc(100% - var(--avg-badge-clearance, 40px))); display: grid; row-gap: 3px; padding: 7px 8px; border: 1px solid #f3cbd2; border-radius: 10px; color: #bd3041; background: #fff5f6; font-size: 14px; font-weight: 700; line-height: 1.35; transform: translateY(50%); }
+    .avg-mean-heading { display: flex; align-items: baseline; gap: 2px; white-space: nowrap; }
+    .avg-mean-unit { font-size: .7em; color: #c55b67; }
+    .avg-mean-amount { display: block; min-width: 0; width: 100%; }
+    .avg-mean-badge output { display: inline-block; font-size: var(--avg-fitted-size, var(--avg-value-size)); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .avg-x-caption { height: 28px; padding-top: 8px; margin-right: var(--avg-note-width); text-align: right; font-size: 14px; font-weight: 700; }
+    .avg-summary { margin: 0; color: #6c8798; font-size: 15px; line-height: 1.8; }
+    @media (max-width: 1000px) {
+      .page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; }
+      .header-actions { display: contents; }
+      .heading { grid-column: 1; grid-row: 1; }
+      .scene-tabs { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+      .fullscreen { grid-column: 2; grid-row: 1; }
+    }
+    @media (max-width: 960px) {
+      .average-scene { --avg-note-width: 96px; }
+      .avg-graph { grid-template-columns: var(--avg-axis-width) minmax(0, 1fr) var(--avg-note-width); }
+      .avg-mean-note { position: relative; inset: auto; }
+      .avg-mean-badge { left: 8px; right: 0; width: auto; }
+      .avg-replace-button .replace-text { display: none; }
+      .replace-compact { display: inline; }
+    }
+    @media (max-width: 760px) {
+      .average-scene { --avg-axis-width: 82px; --avg-note-width: 82px; --avg-value-size: 15px; --avg-tick-room: 40px; --avg-handle-size: 48px; }
+      .avg-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+      .avg-settings { justify-content: flex-start; }
+      .avg-graph { grid-template-columns: var(--avg-axis-width) minmax(0, 1fr) var(--avg-note-width); }
+      .avg-mean-note { position: relative; inset: auto; }
+      .avg-mean-badge { left: 8px; right: 0; width: auto; bottom: var(--avg-mean-position, 20%); padding: 5px; font-size: 12px; }
+      .avg-axis-mean { max-width: calc(var(--avg-axis-width) - var(--avg-tick-room)); padding: 3px 4px; font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+      .avg-column-label { font-size: 13px; }
+      .avg-column-label output { font-size: 18px; }
+      .avg-column-label output.avg-long-number { font-size: 14px; }
+      .avg-tick { right: 10px; font-size: 14px; }
+      .avg-bar { width: clamp(42px, 8vw, 70px); }
+    }
+    @media (max-width: 480px) {
+      .average-scene { --avg-axis-width: 68px; --avg-note-width: 64px; --avg-value-size: 13px; --avg-tick-room: 36px; --avg-handle-size: 44px; }
+      .scene-tab { font-size: 14px; padding: 8px 15px; }
+      .avg-settings { gap: 7px; }
+      .avg-settings label { font-size: 12px; }
+      .avg-settings input { width: 83px; font-size: 16px; }
+      .avg-settings .button { padding: 8px 12px; font-size: 13px; }
+      .avg-labels { gap: 4px; }
+      .avg-player-card { padding: 7px 2px 9px; gap: 7px; border-radius: 12px; }
+      .avg-column-label { font-size: 12px; gap: 0; }
+      .avg-column-label .avg-label-number { display: block; width: 100%; }
+      .avg-column-label output { font-size: 18px; }
+      .avg-player-card .counter-buttons { gap: 6px; }
+      .avg-player-card .counter-button { width: 44px; min-width: 44px; height: 44px; }
+      .avg-player-card .counter-buttons { flex-direction: column; align-items: center; }
+      .avg-replace-button { min-width: 44px; margin: 6px 0 0; padding: 6px 4px; gap: 3px; font-size: 11px; }
+      .avg-replace-button svg { width: 12px; height: 12px; }
+      .avg-tick { font-size: 12px; right: 9px; }
+      .avg-axis-mean { font-size: 11px; }
+      .avg-mean-badge { font-size: 10px; }
+      .avg-mean-heading { gap: 0; }
+      .avg-summary { font-size: 13px; }
+    }
+    @media (max-width: 360px) {
+      .avg-column-label { font-size: 11px; }
+      .avg-column-label output.avg-long-number { font-size: 12px; }
+    }
+    @media (min-width: 1500px) and (min-height: 900px) {
+      :root { --unit: clamp(52px, 5.6vh, 70px); }
+      .app { width: min(1450px, 100%); padding-top: 28px; }
+      h1 { font-size: 42px; }
+      .eyebrow, .subheading, .help, .button, .legend { font-size: 18px; }
+      .player-name { font-size: 23px; }
+      .tick { font-size: 22px; }
+      .quantity output { font-size: 35px; }
+      .counter-button { width: 62px; height: 54px; }
+      .board { padding: 26px 38px; }
+      .storage-heading h2, .storage-empty { font-size: 16px; }
+      .storage-count { font-size: 14px; }
+    }
+    @media (min-width: 761px) and (max-height: 820px) {
+      .app { padding-top: 18px; padding-bottom: 15px; }
+      .page-header { margin-bottom: 15px; }
+      .team-mark { width: 53px; height: 53px; border-radius: 18px; }
+      .eyebrow { font-size: 11px; margin-bottom: 4px; }
+      h1 { font-size: 30px; }
+      .subheading { font-size: 13px; margin-top: 4px; }
+      .board { padding-top: 16px; padding-bottom: 15px; }
+      .board-toolbar { margin-bottom: 10px; }
+      .x-caption { height: 24px; }
+      .quantity { margin-top: 2px; margin-bottom: 8px; }
+      .quantity output { font-size: 26px; }
+      .player-card { padding-bottom: 5px; }
+      .below-board { margin-top: 14px; }
+    }
+    @media (max-width: 760px) {
+      .board-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+      .storage-panel { grid-column: 1 / -1; grid-row: 2; padding: 0 5px; }
+      .toggle { grid-column: 2; grid-row: 1; }
+      .app { padding: 22px 18px; }
+      .page-header { gap: 12px; margin-bottom: 18px; }
+      .team-mark { width: 52px; height: 52px; border-radius: 17px; }
+      .team-mark svg { width: 35px; }
+      .heading { gap: 12px; }
+      .eyebrow { font-size: 11px; margin-bottom: 4px; }
+      .subheading { font-size: 13px; }
+      .fullscreen { padding: 11px; }
+      .fullscreen span { display: none; }
+      .board { padding: 18px 19px; border-radius: 22px; }
+      .below-board { align-items: flex-start; flex-direction: column; margin-top: 17px; gap: 13px; }
+      .actions { align-self: flex-end; }
+    }
+    @media (max-width: 480px) {
+      :root { --axis-width: 34px; --unit: clamp(39px, 6vh, 49px); --ball-size: calc(var(--unit) * .88); }
+      .app { padding: 18px 10px; }
+      .heading { gap: 9px; }
+      .team-mark { width: 39px; height: 46px; border-radius: 14px; }
+      .team-mark svg { width: 30px; }
+      h1 { font-size: 21px; letter-spacing: 0; }
+      .eyebrow { font-size: 10px; }
+      .subheading { font-size: 12px; margin-top: 5px; }
+      .fullscreen { min-height: 44px; padding: 9px; border-radius: 12px; }
+      .board { padding: 15px 13px; }
+      .board-toolbar { gap: 4px; margin-bottom: 17px; }
+      .legend { gap: 5px; font-size: 13px; }
+      .legend-ball { width: 23px; height: 23px; }
+      .toggle { min-height: 44px; padding: 8px; font-size: 12px; gap: 5px; }
+      .toggle svg { width: 17px; height: 17px; }
+      .axis-heading { font-size: 14px; margin-left: 0; }
+      .tick { right: 12px; font-size: 16px; }
+      .lane { margin: 0 9%; border-radius: 12px 12px 0 0; }
+      .player-controls { gap: 3px; }
+      .player-name { font-size: 16px; }
+      .player-name::before { width: 6px; height: 6px; margin-right: 5px; }
+      .quantity { font-size: 13px; }
+      .quantity output { font-size: 26px; }
+      .counter-buttons { gap: 5px; }
+      .counter-button { width: 44px; height: 46px; border-radius: 12px; font-size: 28px; }
+      .player-card { padding-left: 0; padding-right: 0; }
+      .button { font-size: 13px; padding: 10px 13px; }
+      .fullscreen { padding: 9px; }
+      .toggle { font-size: 12px; padding: 8px; }
+      .help { font-size: 12px; gap: 6px; }
+      .drop-hint { font-size: 10px; }
+      .empty-hint { font-size: 11px; }
+      .toast { font-size: 15px; padding: 13px 17px; }
+    }
+    /* 课堂操作布局：图表铺满可用屏幕，教师工具集中在顶部，数量与按钮保持在横轴下方。 */
+    .app { width: 100%; max-width: 2400px; padding: 12px 20px; }
+    .page-header { gap: 16px; margin-bottom: 10px; flex-shrink: 0; }
+    .team-mark { width: 54px; height: 54px; border-radius: 17px; }
+    .team-mark svg { width: 38px; height: 38px; }
+    .heading { gap: 13px; }
+    h1 { font-size: clamp(24px, 2.3vw, 38px); }
+    .subheading { display: none; }
+    .header-actions { gap: 10px; }
+    .scene-tab { min-height: 46px; font-size: 16px; }
+    .board { padding: 14px 22px 16px; border-radius: 22px; }
+    .board-toolbar { grid-template-columns: auto minmax(120px, 1fr) auto auto; gap: 12px; margin-bottom: 8px; flex-shrink: 0; }
+    .legend { font-size: 16px; gap: 7px; }
+    .legend-ball { width: 30px; height: 30px; }
+    .storage-panel { --ball-size: 46px; min-height: 56px; padding: 0 8px; }
+    .storage-balls { min-height: 56px; padding: 5px 0; gap: 8px 0; }
+    .storage-heading h2 { font-size: 14px; }
+    .storage-count { font-size: 13px; }
+    .storage-empty { font-size: 13px; }
+    .actions { gap: 8px; }
+    .board-toolbar .button { min-height: 46px; padding: 10px 12px; font-size: 14px; }
+    .axis-heading { position: relative; z-index: 6; height: 0; top: 2px; margin: 0; font-size: 17px; }
+    #statistics-scene { --ball-size: min(120px, calc(var(--unit) * .88)); }
+    .y-axis, .plot { height: 100%; min-height: 0; }
+    .tick { font-size: 21px; }
+    .x-caption, .avg-x-caption { height: 24px; margin-top: 0; padding-top: 4px; font-size: 15px; flex-shrink: 0; }
+    .player-controls { gap: 10px; flex-shrink: 0; }
+    .player-card { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 62px; padding: 8px; border-radius: 14px; }
+    .player-name { font-size: 21px; }
+    .quantity { margin: 0; font-size: 16px; }
+    .quantity output { font-size: 32px; }
+    .below-board { margin: 0; }
+    /* 操作说明保留给辅助阅读；屏幕空间优先用于图表与大按钮。 */
+    .below-board .help, .below-board .avg-summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .average-scene { --avg-axis-width: 94px; --avg-handle-size: 64px; --avg-value-size: 26px; --avg-badge-width: clamp(106px, calc(100% / var(--avg-players) / 2 - 80px), 156px); }
+    .avg-toolbar { gap: 14px; margin-bottom: 10px; flex-shrink: 0; }
+    .avg-axis-heading { margin-left: 4px; font-size: 17px; }
+    .avg-settings { margin-left: auto; }
+    .avg-settings label { font-size: 15px; }
+    .avg-settings input { min-height: 46px; font-size: 19px; }
+    .avg-settings .button, .avg-toolbar > .button { min-height: 46px; font-size: 15px; }
+    .avg-scale-error { flex-shrink: 0; }
+    .avg-y-axis, .avg-plot, .avg-mean-note { height: 100%; min-height: 0; }
+    .avg-tick { font-size: 20px; }
+    .avg-axis-mean { font-size: 14px; }
+    .avg-mean-badge { font-size: 17px; padding: 9px 10px; }
+    .avg-labels { gap: 10px; margin-top: 6px; flex-shrink: 0; }
+    .avg-player-card { flex-direction: row; align-items: center; gap: 8px; min-height: 74px; padding: 8px 10px; border-radius: 14px; }
+    .avg-column-label { flex: 1; gap: 3px; min-height: 0; font-size: 19px; }
+    .avg-column-label output { font-size: 27px; }
+    .avg-player-card .counter-buttons { flex-shrink: 0; gap: 8px; margin-top: 0; }
+    .avg-player-card .counter-button { width: 54px; height: 54px; font-size: 32px; }
+    .avg-replace-button { min-height: 46px; padding: 7px 9px; font-size: 14px; }
+    .avg-bar { width: clamp(68px, 8vw, 134px); }
+    .avg-handle::after { width: 28px; height: 28px; font-size: 21px; }
+    .average-scene.is-pictograph .avg-handle::after { width: 28px; height: 28px; bottom: calc(50% - 14px); font-size: 22px; }
+    @media (min-width: 761px) {
+      .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 620px; }
+      #statistics-scene, #average-scene { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+      .workspace { display: flex; flex: 1; min-height: 0; }
+      .board { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+      .graph, .avg-graph { flex: 1; min-height: 300px; }
+      .below-board { flex-shrink: 0; }
+    }
+    @media (min-width: 1500px) {
+      .app { padding: 16px 26px; }
+      .board { padding: 16px 28px 18px; }
+      .page-header { margin-bottom: 12px; }
+      .team-mark { width: 60px; height: 60px; }
+      .button, .board-toolbar .button { font-size: 17px; }
+      .scene-tab { min-height: 48px; padding: 10px 22px; font-size: 18px; }
+      .tick, .avg-tick { font-size: 24px; }
+      .avg-column-label, .player-name { font-size: 23px; }
+      .avg-column-label output, .quantity output { font-size: 34px; }
+      .player-card { min-height: 70px; }
+      .avg-player-card { min-height: 82px; }
+      .avg-player-card .counter-button { width: 64px; height: 60px; font-size: 36px; }
+      .avg-replace-button { min-height: 50px; font-size: 16px; }
+    }
+    @media (max-width: 1200px) {
+      .board-toolbar { gap: 8px; }
+      .board-toolbar .button { gap: 6px; padding: 9px; font-size: 13px; }
+      .legend { font-size: 14px; }
+      .storage-heading h2 { font-size: 12px; }
+      .storage-empty span { display: none; }
+      .avg-replace-button .replace-text { display: none; }
+      .replace-compact { display: inline; }
+      .avg-column-label { font-size: 17px; }
+      .avg-column-label output { font-size: 24px; }
+      .avg-player-card .counter-button { width: 48px; height: 50px; }
+    }
+    @media (min-width: 761px) and (max-width: 1100px) {
+      /* 平板上给暂存栏一整行，存放多个篮球时仍能看清、拖取。 */
+      .board-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+      .board-toolbar .legend { grid-column: 1; grid-row: 1; }
+      .board-toolbar .toggle { grid-column: 2; grid-row: 1; justify-self: end; }
+      .board-toolbar .actions { grid-column: 3; grid-row: 1; }
+      .board-toolbar .storage-panel { grid-column: 1 / -1; grid-row: 2; }
+      .storage-empty span { display: inline; }
+    }
+    @media (min-width: 761px) and (max-width: 1000px) {
+      .page-header { display: flex; gap: 12px; }
+      .header-actions { display: flex; }
+      h1 { font-size: 24px; }
+      .scene-tab { font-size: 14px; padding: 9px 12px; }
+      .fullscreen { width: 48px; padding: 12px; }
+      .fullscreen span { display: none; }
+    }
+    @media (max-width: 960px) {
+      .average-scene { --avg-axis-width: 86px; --avg-value-size: 23px; }
+      .avg-mean-badge { padding: 7px; font-size: 14px; }
+      .player-name { font-size: 18px; }
+      .player-card { gap: 10px; }
+      .avg-player-card { flex-direction: column; padding: 8px 5px; }
+      .avg-player-card .counter-buttons { margin-top: auto; }
+    }
+    @media (max-width: 760px) {
+      .app { padding: 12px; }
+      .page-header { gap: 9px; margin-bottom: 10px; }
+      .team-mark { width: 46px; height: 46px; }
+      .team-mark svg { width: 33px; height: 33px; }
+      h1 { font-size: clamp(20px, 4.2vw, 28px); }
+      .heading { gap: 9px; }
+      .board { padding: 12px 14px 14px; }
+      .board-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+      .board-toolbar .legend { grid-column: 1; grid-row: 1; }
+      .board-toolbar .toggle { grid-column: 2; grid-row: 1; }
+      .storage-panel { grid-column: 1 / -1; grid-row: 2; }
+      .board-toolbar .actions { grid-column: 1 / -1; grid-row: 3; justify-content: flex-end; }
+      .storage-empty span { display: inline; }
+      .graph, .avg-graph { height: clamp(360px, 55svh, 660px); }
+      .average-scene { --avg-axis-width: 72px; --avg-handle-size: 52px; --avg-value-size: 20px; }
+      .avg-toolbar { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+      .avg-axis-heading { flex: 1; }
+      .avg-toolbar > .button { padding: 9px 12px; font-size: 13px; }
+      .avg-settings { order: 3; width: 100%; justify-content: flex-end; gap: 7px; }
+      .avg-settings label { font-size: 13px; }
+      .avg-settings input { width: 80px; }
+      .avg-settings .button { padding: 8px 10px; font-size: 13px; }
+      .avg-tick { font-size: 16px; }
+      .avg-axis-mean { font-size: 12px; }
+      .avg-mean-badge { padding: 6px; font-size: 12px; }
+      .player-controls { gap: 5px; }
+      .player-card { flex-direction: column; gap: 0; padding: 6px 2px; min-height: 74px; }
+      .player-name { font-size: 17px; }
+      .quantity output { font-size: 28px; }
+      .avg-labels { gap: 5px; }
+      .avg-column-label { font-size: 14px; }
+      .avg-column-label output { font-size: 22px; }
+      .avg-replace-button { margin: 3px 0 0; min-height: 44px; font-size: 12px; padding: 5px; }
+      .avg-player-card .counter-button { width: 44px; height: 46px; min-width: 44px; }
+      .avg-player-card .counter-buttons { gap: 4px; }
+    }
+    @media (max-width: 480px) {
+      .app { padding: 10px 7px; }
+      .board { padding: 12px 9px; border-radius: 17px; }
+      .average-scene { --avg-axis-width: 58px; --avg-note-width: 62px; --avg-value-size: 17px; }
+      .tick { font-size: 18px; right: 10px; }
+      .avg-labels { gap: 4px; }
+      .avg-column-label { gap: 0; font-size: 12px; }
+      .avg-column-label output { font-size: 21px; }
+      .avg-player-card { padding: 6px 2px; gap: 5px; }
+      .avg-player-card .counter-buttons { flex-direction: column; gap: 4px; }
+      .avg-mean-badge { padding: 5px; font-size: 10px; }
+      .avg-tick { font-size: 13px; }
+      .avg-axis-mean { font-size: 11px; }
+      .scene-tab { font-size: 14px; min-height: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 所有图形均内嵌在文件中，无须网络、字体文件或图片服务器。 -->
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="ball-fill" cx="32%" cy="24%" r="80%">
+        <stop offset="0" stop-color="#ffbc64"/>
+        <stop offset=".55" stop-color="#f79836"/>
+        <stop offset="1" stop-color="#e27725"/>
+      </radialGradient>
+      <symbol id="basketball" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29.5" fill="url(#ball-fill)" stroke="#9d4b20" stroke-width="2.3"/>
+        <g fill="none" stroke="#995024" stroke-width="2.25" stroke-linecap="round">
+          <path d="M3 32h58M32 3v58"/>
+          <path d="M11.3 10.9C30 20 30 44 11.3 53.1M52.7 10.9C34 20 34 44 52.7 53.1"/>
+        </g>
+        <path d="M12 19c3-5 8-8 13-9" fill="none" stroke="#ffe0a9" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+      </symbol>
+      <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></symbol>
+      <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+      <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></symbol>
+      <symbol id="icon-contract" viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m13 5v-5h5"/></symbol>
+    </defs>
+  </svg>
+
+  <main class="app">
+    <header class="page-header">
+      <div class="heading">
+        <div class="team-mark" aria-hidden="true">
+          <svg width="43" height="43" viewBox="0 0 48 48" fill="none">
+            <path d="M7 23c8-10 21-13 32-5-3 12-15 19-27 13l-8 5 3-10-4-6 4 3Z" fill="currentColor"/>
+            <path d="m19 13 7-7 3 8M22 31l5 8 4-12" fill="currentColor"/>
+            <circle cx="32" cy="20" r="2" fill="#edf5f8"/>
+            <path d="m10 9 5 2M3 14l6 1M5 40l6-1" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="page-title">飞鱼队队员投篮情况</h1>
+          <p class="subheading" id="page-subheading">观察每一列，一起数一数、比一比。</p>
+        </div>
+      </div>
+      <div class="header-actions">
+      <div class="scene-tabs" role="tablist" aria-label="课堂场景">
+        <button class="scene-tab" id="tab-statistics" type="button" role="tab" aria-selected="true" aria-controls="statistics-scene" tabindex="0" data-scene="statistics">投篮统计</button>
+        <button class="scene-tab" id="tab-average" type="button" role="tab" aria-selected="false" aria-controls="average-scene" tabindex="-1" data-scene="average">平均数探究</button>
+      </div>
+      <button class="button fullscreen" id="fullscreen" type="button" aria-label="进入全屏" title="进入全屏">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use id="fullscreen-icon" href="#icon-expand"/></svg>
+        <span id="fullscreen-text">全屏展示</span>
+      </button>
+      </div>
+    </header>
+
+    <div id="statistics-scene" role="tabpanel" aria-labelledby="tab-statistics">
+    <div class="workspace" id="workspace">
+    <section class="board" aria-label="飞鱼队投篮象形统计图" aria-describedby="instructions">
+      <div class="board-toolbar">
+        <div class="legend">
+          <svg class="legend-ball" aria-hidden="true"><use href="#basketball"/></svg>
+          <span>1个篮球 <span aria-hidden="true">＝</span><span class="sr-only">表示</span> 投篮<strong>1次</strong></span>
+        </div>
+        <!-- 暂存栏直接利用统计图顶部，不再额外设置独立面板。 -->
+        <div class="storage-panel" id="storage-panel" role="group" aria-labelledby="storage-title">
+          <div class="storage-heading">
+            <h2 id="storage-title">篮球暂存区</h2>
+            <span class="storage-count"><output id="storage-count" aria-label="暂存区：0个">0</output> 个</span>
+          </div>
+          <div class="storage-content">
+            <div class="storage-empty" id="storage-empty" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><use href="#basketball"/></svg>
+              <span>拖到这里暂放</span>
+            </div>
+            <div class="storage-balls" id="storage-balls" aria-label="暂存的篮球"></div>
+          </div>
+        </div>
+        <button class="button toggle" id="toggle-counts" type="button" aria-pressed="true">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-eye"/><path id="eye-slash" d="m3 3 18 18"/></svg>
+          <span id="toggle-text">隐藏数量</span>
+        </button>
+        <div class="actions">
+          <button class="button reset" id="reset" type="button">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-reset"/></svg>
+            恢复初始数据
+          </button>
+          <button class="button clear" id="clear" type="button">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-trash"/></svg>
+            全部清空
+          </button>
+        </div>
+      </div>
+      <p class="axis-heading">个数</p>
+      <div class="graph">
+        <div class="y-axis" id="y-axis" aria-hidden="true"></div>
+        <div class="plot" id="plot">
+          <div class="lanes" id="lanes" aria-hidden="true"></div>
+          <div class="grid-lines" id="grid-lines" aria-hidden="true"></div>
+          <div class="ball-layer" id="ball-layer"></div>
+        </div>
+      </div>
+      <div class="x-caption">队员</div>
+      <div class="player-controls" id="player-controls"></div>
+    </section>
+    </div>
+
+    <footer class="below-board">
+      <p class="help" id="instructions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12V5a2 2 0 0 1 4 0v5l1-1a2 2 0 0 1 3 1 2 2 0 0 1 3 2v4c0 4-3 6-6 6-2 0-4-1-5-3l-4-5a2 2 0 0 1 3-2l1 1"/></svg>
+        拖动篮球换列，或移到上方暂存区。
+      </p>
+    </footer>
+    <p class="sr-only" id="keyboard-help">篮球也可以用键盘操作：按 Tab 选中篮球，左、右方向键移动到相邻队员，下方向键放入暂存区，上方向键从暂存区放回原队员。拖动时按 Escape 可以取消。</p>
+    </div>
+
+    <section class="average-scene" id="average-scene" role="tabpanel" aria-labelledby="tab-average" hidden>
+      <div class="board average-board" aria-label="平均数互动统计图" aria-describedby="avg-instructions">
+        <div class="avg-toolbar">
+          <p class="avg-axis-heading">个数</p>
+          <form class="avg-settings" id="avg-scale-form" novalidate>
+            <label for="avg-max">纵坐标最大值</label>
+            <div class="avg-scale-field" id="avg-scale-field">
+              <!-- inputmode 仅抑制系统软键盘；输入框保持可编辑，仍支持实体键盘。 -->
+              <input id="avg-max" type="number" value="10" min="1" step="1" inputmode="none" required aria-describedby="avg-scale-error" aria-haspopup="dialog" aria-controls="avg-keypad" aria-expanded="false">
+              <button class="button avg-keypad-toggle" id="avg-keypad-toggle" type="button" aria-label="打开屏幕数字键盘" aria-haspopup="dialog" aria-controls="avg-keypad" aria-expanded="false" title="屏幕数字键盘">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/></svg>
+              </button>
+            </div>
+            <button class="button reset" type="submit">应用</button>
+            <div class="avg-keypad" id="avg-keypad" role="dialog" aria-modal="false" aria-labelledby="avg-keypad-title" hidden>
+              <div class="avg-keypad-header">
+                <h2 id="avg-keypad-title">纵坐标最大值</h2>
+                <button class="avg-keypad-close" id="avg-keypad-close" type="button" aria-label="关闭屏幕数字键盘">×</button>
+              </div>
+              <div class="avg-keypad-grid" id="avg-keypad-grid">
+                <button class="avg-keypad-key" type="button" data-digit="1">1</button>
+                <button class="avg-keypad-key" type="button" data-digit="2">2</button>
+                <button class="avg-keypad-key" type="button" data-digit="3">3</button>
+                <button class="avg-keypad-key" type="button" data-digit="4">4</button>
+                <button class="avg-keypad-key" type="button" data-digit="5">5</button>
+                <button class="avg-keypad-key" type="button" data-digit="6">6</button>
+                <button class="avg-keypad-key" type="button" data-digit="7">7</button>
+                <button class="avg-keypad-key" type="button" data-digit="8">8</button>
+                <button class="avg-keypad-key" type="button" data-digit="9">9</button>
+                <button class="avg-keypad-key utility" id="avg-keypad-clear" type="button">清空</button>
+                <button class="avg-keypad-key" type="button" data-digit="0">0</button>
+                <button class="avg-keypad-key utility" id="avg-keypad-backspace" type="button" aria-label="退格，删除末位数字">退格</button>
+              </div>
+              <p class="avg-keypad-help">也可直接用键盘输入，按回车确认。</p>
+              <p class="avg-keypad-error" id="avg-keypad-error" role="status" aria-live="polite" hidden></p>
+              <div class="avg-keypad-actions">
+                <button class="button" id="avg-keypad-cancel" type="button">取消</button>
+                <button class="button avg-keypad-confirm" id="avg-keypad-confirm" type="button">确定</button>
+              </div>
+            </div>
+          </form>
+          <button class="button reset" id="avg-reset" type="button">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-reset"/></svg>
+            恢复初始数据
+          </button>
+        </div>
+        <p class="avg-scale-error" id="avg-scale-error" role="status" aria-live="polite" hidden></p>
+        <div class="avg-graph">
+          <div class="avg-y-axis" id="avg-y-axis">
+            <span class="avg-axis-mean" id="avg-axis-mean" aria-hidden="true">40</span>
+          </div>
+          <div class="avg-plot" id="avg-plot">
+            <div class="avg-grid-lines" id="avg-grid-lines" aria-hidden="true"></div>
+            <div class="avg-columns" id="avg-columns"></div>
+            <div class="avg-mean-line" id="avg-mean-line" aria-hidden="true"></div>
+          </div>
+          <div class="avg-mean-note">
+            <div class="avg-mean-badge" id="avg-mean-badge"><span class="avg-mean-heading">平均数<span class="avg-mean-unit"> / 个</span></span><span class="avg-mean-amount"><output id="avg-mean-value">40</output></span></div>
+          </div>
+        </div>
+        <div class="avg-x-caption">队员</div>
+        <div class="avg-labels" id="avg-labels"></div>
+      </div>
+      <footer class="below-board">
+        <div class="avg-summary">
+          <span id="avg-instructions">拖动篮球或点击 ＋ / －，观察平均数的变化。</span>
+        </div>
+      </footer>
+      <p class="sr-only" id="avg-keyboard-help">可按上下或左右方向键将数量增减1，Page Up 和 Page Down 增减约十分之一纵轴上限，Home 设为0，End 设为上限。拖动时按 Escape 取消本次调整。</p>
+    </section>
+  </main>
+
+  <dialog id="clear-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+    <div class="dialog-icon" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-trash"/></svg></div>
+    <h2 id="dialog-title">要清空所有篮球吗？</h2>
+    <p id="dialog-description">统计图和暂存区的篮球都会被清空。之后可以点击“恢复初始数据”重新开始。</p>
+    <div class="dialog-actions">
+      <button class="button" id="cancel-clear" type="button" autofocus>再想一想</button>
+      <button class="button confirm" id="confirm-clear" type="button">确定清空</button>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript>请在浏览器中启用 JavaScript，以使用拖动和数量按钮。</noscript>
+
+  <script>
+    'use strict';
+
+    // ==================== 老师可修改的课堂数据 ====================
+    // 增减人数：同时修改 players 和 initial，两者长度需一致。
+    // initial 为每位队员的初始数量；max 为纵轴最大刻度。
+    const CONFIG = {
+      players: ['队员1', '队员2', '队员3'],
+      initial: [2, 6, 4],
+      max: 7
+    };
+    // =============================================================
+
+    (() => {
+      const names = CONFIG.players.map(String);
+      const MAX = Math.max(1, Math.floor(Number(CONFIG.max) || 7));
+      if (!names.length || names.length !== CONFIG.initial.length) {
+        throw new Error('请检查配置：队员姓名与初始数量应一一对应，且至少有一名队员。');
+      }
+      const initial = CONFIG.initial.map(n => Math.max(0, Math.min(MAX, Math.floor(Number(n) || 0))));
+      document.documentElement.style.setProperty('--max', MAX);
+      document.documentElement.style.setProperty('--players', names.length);
+
+      const $ = id => document.getElementById(id);
+      const layer = $('ball-layer');
+      const workspace = $('workspace');
+      const storageLayer = $('storage-balls');
+      const STORAGE = -2; // 暂存区使用独立的位置编号；-1 表示无效落点。
+      const dialog = $('clear-dialog');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const ballNodes = new Map();
+      const originalColumns = new Map();
+      const redistributionReady = new Set(); // 队员数量相等时，记录暂存区中可重新分配的篮球。
+      const shadowExemptIds = new Set(); // 这些篮球本次分回图中后不显示阴影。
+      const animations = new Map();
+      const controls = [];
+      const lanes = [];
+      let nextId = 0;
+      let columns = names.map(() => []);
+      let storage = [];
+      let activeDrag = null;
+      let countsVisible = true;
+      let toastTimer;
+
+      // 记录篮球最初所属的列；新增篮球以加入时的队员列为原位置。
+      function newBallId(column) {
+        const id = 'ball-' + (++nextId);
+        originalColumns.set(id, column);
+        return id;
+      }
+
+      // 每个篮球拥有唯一编号，数据为唯一依据；拖动时只在放手后提交一次变化。
+      function restoreData() {
+        originalColumns.clear();
+        redistributionReady.clear();
+        shadowExemptIds.clear();
+        storage = [];
+        columns = initial.map((count, column) => Array.from({ length: count }, () => newBallId(column)));
+      }
+
+      function locationOf(id) {
+        return storage.includes(id) ? STORAGE : columns.findIndex(ids => ids.includes(id));
+      }
+
+      function ballsAt(location) { return location === STORAGE ? storage : columns[location]; }
+
+      // 图表和暂存区共用一份篮球数据，移动时只转移编号，不复制或删除篮球。
+      function moveBall(id, from, target) {
+        if (target === from) return;
+        if (target !== STORAGE && columns[target].length >= MAX) { showLimit(target); return; }
+        const source = ballsAt(from);
+        const index = source.indexOf(id);
+        if (index < 0) return;
+        source.splice(index, 1);
+        ballsAt(target).push(id);
+        // 重新分配的豁免只用于这一次放置；以后普通换列仍按原来的规则提示。
+        shadowExemptIds.delete(id);
+        if (from === STORAGE && redistributionReady.delete(id)) shadowExemptIds.add(id);
+        // 必须由移入暂存区的操作达到“各列一样多”；零个也属于一样多。
+        // 记录整批篮球，避免第一颗分回后数量不再相等，导致后面的篮球又有阴影。
+        if (target === STORAGE && columns.every(ids => ids.length === columns[0].length)) {
+          storage.forEach(ballId => redistributionReady.add(ballId));
+        }
+      }
+
+      function showToast(message) {
+        clearTimeout(toastTimer);
+        $('toast').textContent = message;
+        $('toast').classList.add('visible');
+        toastTimer = setTimeout(() => $('toast').classList.remove('visible'), 2800);
+      }
+
+      function showLimit(index) {
+        showToast(names[index] + '这一列最多放' + MAX + '个篮球，试试其他队员吧！');
+        const card = controls[index].card;
+        card.classList.remove('limit-flash');
+        void card.offsetWidth;
+        card.classList.add('limit-flash');
+      }
+
+      // 根据配置生成纵轴、网格、队员区域与按钮，无须手工复制 HTML。
+      for (let value = 0; value <= MAX; value++) {
+        const tick = document.createElement('span');
+        tick.className = 'tick';
+        tick.textContent = value;
+        tick.style.bottom = 'calc(' + value + ' * var(--unit))';
+        $('y-axis').append(tick);
+        const line = document.createElement('div');
+        line.className = 'grid-line' + (value === 0 ? ' baseline' : '');
+        line.style.bottom = tick.style.bottom;
+        $('grid-lines').append(line);
+      }
+
+      names.forEach((name, index) => {
+        const lane = document.createElement('div');
+        lane.className = 'lane';
+        const hint = document.createElement('span');
+        hint.className = 'drop-hint';
+        const empty = document.createElement('span');
+        empty.className = 'empty-hint';
+        empty.textContent = '把篮球拖到这里';
+        lane.append(hint, empty);
+        $('lanes').append(lane);
+        lanes.push({ lane, hint, empty });
+
+        const card = document.createElement('div');
+        card.className = 'player-card';
+        const title = document.createElement('h2');
+        title.className = 'player-name';
+        title.textContent = name;
+        const quantity = document.createElement('div');
+        quantity.className = 'quantity';
+        const output = document.createElement('output');
+        output.id = 'count-' + index;
+        const unit = document.createElement('span');
+        unit.textContent = '个';
+        unit.setAttribute('aria-hidden', 'true');
+        quantity.append(output, unit);
+        card.addEventListener('animationend', () => card.classList.remove('limit-flash'));
+        card.append(title, quantity);
+        $('player-controls').append(card);
+        controls.push({ card, quantity, output });
+      });
+
+      function createBall(id) {
+        const ball = document.createElement('button');
+        ball.type = 'button';
+        ball.className = 'ball';
+        ball.dataset.id = id;
+        ball.setAttribute('aria-describedby', 'keyboard-help');
+        // 使用内嵌 SVG 符号，同一张篮球图可重复使用，完全离线。
+        ball.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#basketball"/></svg>';
+        ball.addEventListener('lostpointercapture', event => {
+          if (activeDrag && activeDrag.pointerId === event.pointerId) endDrag(null, true);
+        });
+        layer.append(ball);
+        ballNodes.set(id, ball);
+        return ball;
+      }
+
+      // 先记录旧位置，再统一排好新位置；动画只改变外观，不改变数据和落点。
+      function render(animate = true) {
+        const previous = new Map();
+        for (const [id, node] of ballNodes) previous.set(id, node.getBoundingClientRect());
+        for (const animation of animations.values()) animation.cancel();
+        animations.clear();
+        if (!activeDrag) storageLayer.querySelectorAll('.storage-placeholder').forEach(node => node.remove());
+        const liveIds = new Set([...columns.flat(), ...storage]);
+        for (const [id, node] of ballNodes) {
+          if (!liveIds.has(id)) { node.remove(); ballNodes.delete(id); }
+        }
+        columns.forEach((ids, column) => {
+          const count = ids.length;
+          const control = controls[column];
+          control.output.textContent = countsVisible ? String(count) : '?';
+          control.output.setAttribute('aria-label', names[column] + (countsVisible ? '：' + count + '个' : '：数量已隐藏'));
+          control.quantity.classList.toggle('hidden', !countsVisible);
+          lanes[column].empty.hidden = count !== 0;
+          ids.forEach((id, row) => placeBall(id, column, row));
+        });
+        storage.forEach((id, row) => placeBall(id, STORAGE, row));
+        $('storage-count').textContent = countsVisible ? String(storage.length) : '?';
+        $('storage-count').setAttribute('aria-label', countsVisible ? '暂存区：' + storage.length + '个' : '暂存区：数量已隐藏');
+        $('storage-empty').hidden = storage.length !== 0;
+
+        function placeBall(id, column, row) {
+          const node = ballNodes.get(id) || createBall(id);
+          const stored = column === STORAGE;
+          const parent = stored ? storageLayer : layer;
+          node.dataset.column = column;
+          node.classList.toggle('moved', originalColumns.get(id) !== column && !shadowExemptIds.has(id));
+          const label = stored ? '暂存区' : names[column];
+          node.setAttribute('aria-label', label + '的篮球' + (countsVisible ? '，第' + (row + 1) + '个' : '') + (stored ? '，可拖回统计图或按上方向键放回原队员' : '，可拖动换列或按下方向键暂存'));
+          if (activeDrag && activeDrag.id === id) return;
+          node.classList.remove('dragging');
+          node.style.cssText = '';
+          // 放手并释放指针后才更换容器，保持鼠标与触摸的指针捕获稳定。
+          if (node.parentElement !== parent) {
+            const focused = document.activeElement === node;
+            parent.append(node);
+            if (focused) node.focus({ preventScroll: true });
+          }
+          if (!stored) {
+            node.style.left = ((column + .5) / names.length * 100) + '%';
+            // 第n颗球的上沿对齐n刻度，与平均数场景使用相同标定方式。
+            node.style.bottom = 'calc(' + (row + 1) + ' * var(--unit) - var(--ball-size))';
+          }
+        }
+        if (!animate || reducedMotion.matches) return;
+        for (const [id, node] of ballNodes) {
+          if (activeDrag && activeDrag.id === id) continue;
+          const old = previous.get(id);
+          const now = node.getBoundingClientRect();
+          const dx = old ? (old.left + old.width / 2) - (now.left + now.width / 2) : 0;
+          const dy = old ? (old.top + old.height / 2) - (now.top + now.height / 2) : 8;
+          if (old && Math.abs(dx) < .5 && Math.abs(dy) < .5) continue;
+          const baseX = Number(node.dataset.column) === STORAGE ? '0px' : '-50%';
+          const animation = node.animate([
+            { transform: 'translate(calc(' + baseX + ' + ' + dx + 'px), ' + dy + 'px) scale(' + (old ? '1.04' : '.55') + ')', opacity: old ? 1 : .2 },
+            { transform: 'translate(' + baseX + ', 0) scale(1)', opacity: 1 }
+          ], { duration: 230, easing: 'cubic-bezier(.22,.75,.3,1)' });
+          animations.set(id, animation);
+          animation.onfinish = () => { if (animations.get(id) === animation) animations.delete(id); };
+        }
+      }
+
+      // 落点覆盖整列宽度和整个暂存区；在这些区域之外松手则回原位置。
+      function targetAt(x, y) {
+        const shelf = $('storage-panel').getBoundingClientRect();
+        if (x >= shelf.left && x <= shelf.right && y >= shelf.top && y <= shelf.bottom) return STORAGE;
+        const rect = $('plot').getBoundingClientRect();
+        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return -1;
+        return Math.min(names.length - 1, Math.floor((x - rect.left) / rect.width * names.length));
+      }
+
+      function clearHighlights() {
+        lanes.forEach(({ lane }) => lane.classList.remove('drop-target', 'drop-full'));
+        $('storage-panel').classList.remove('drop-target');
+      }
+
+      function highlightTarget(x, y) {
+        clearHighlights();
+        const target = targetAt(x, y);
+        if (!activeDrag) return;
+        if (target === STORAGE) { $('storage-panel').classList.add('drop-target'); return; }
+        if (target < 0) return;
+        const full = target !== activeDrag.from && columns[target].length >= MAX;
+        lanes[target].lane.classList.add(full ? 'drop-full' : 'drop-target');
+        lanes[target].hint.textContent = full ? '这列已满' : '放到这里';
+      }
+
+      workspace.addEventListener('pointerdown', event => {
+        const node = event.target.closest('.ball');
+        if (!node || event.button !== 0) return;
+        event.preventDefault();
+        // 同一时刻只接收一个指针，防止多指或快速交替操作重复移动同一篮球。
+        if (activeDrag || dialog.open || event.isPrimary === false) return;
+        const id = node.dataset.id;
+        const from = locationOf(id);
+        if (from === -1) return;
+        const rect = node.getBoundingClientRect();
+        const animation = animations.get(id);
+        if (animation) { animation.cancel(); animations.delete(id); }
+        activeDrag = {
+          id, node, from, pointerId: event.pointerId,
+          offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top
+        };
+        if (from === STORAGE) {
+          // 拖动暂存的篮球时留出原来的格子，避免暂存区忽大忽小。
+          const placeholder = document.createElement('span');
+          placeholder.className = 'storage-placeholder';
+          placeholder.setAttribute('aria-hidden', 'true');
+          node.before(placeholder);
+        }
+        node.classList.add('dragging');
+        node.style.left = rect.left + 'px';
+        node.style.top = rect.top + 'px';
+        node.style.bottom = 'auto';
+        node.style.width = rect.width + 'px';
+        node.style.height = rect.height + 'px';
+        document.body.classList.add('is-dragging');
+        try { node.setPointerCapture(event.pointerId); }
+        catch (_) { endDrag(null, true); return; }
+        highlightTarget(event.clientX, event.clientY);
+      });
+
+      window.addEventListener('pointermove', event => {
+        if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+        if (event.cancelable) event.preventDefault();
+        activeDrag.node.style.left = (event.clientX - activeDrag.offsetX) + 'px';
+        activeDrag.node.style.top = (event.clientY - activeDrag.offsetY) + 'px';
+        highlightTarget(event.clientX, event.clientY);
+      }, { passive: false });
+
+      function endDrag(event, cancelled = false) {
+        if (!activeDrag || (event && event.pointerId !== activeDrag.pointerId)) return;
+        const drag = activeDrag;
+        const target = !cancelled && event ? targetAt(event.clientX, event.clientY) : -1;
+        // 先解除活动状态，再释放指针；lostpointercapture 不会重复提交。
+        activeDrag = null;
+        try {
+          if (drag.node.hasPointerCapture(drag.pointerId)) drag.node.releasePointerCapture(drag.pointerId);
+        } catch (_) { /* 浏览器已经取消的指针无需再次释放。 */ }
+        clearHighlights();
+        document.body.classList.remove('is-dragging');
+        if (target >= 0 || target === STORAGE) moveBall(drag.id, drag.from, target);
+        render();
+      }
+
+      window.addEventListener('pointerup', event => endDrag(event));
+      window.addEventListener('pointercancel', event => endDrag(event, true));
+      window.addEventListener('blur', () => endDrag(null, true));
+      window.addEventListener('resize', () => endDrag(null, true));
+      document.addEventListener('visibilitychange', () => { if (document.hidden) endDrag(null, true); });
+      // 场景切换只结束当前拖动，保留统计图、暂存区和阴影规则的完整数据。
+      document.addEventListener('classroom:scenechange', () => {
+        endDrag(null, true);
+        clearTimeout(toastTimer);
+        $('toast').classList.remove('visible');
+      });
+      document.addEventListener('classroom:notice', event => showToast(event.detail.message));
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && activeDrag) { event.preventDefault(); endDrag(null, true); }
+      });
+      workspace.addEventListener('contextmenu', event => { if (event.target.closest('.ball')) event.preventDefault(); });
+      workspace.addEventListener('dragstart', event => { if (event.target.closest('.ball')) event.preventDefault(); });
+
+      // 键盘是补充操作方式；触屏和鼠标统一通过上面的 Pointer Events 处理。
+      workspace.addEventListener('keydown', event => {
+        const node = event.target.closest('.ball');
+        if (!node || !['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(event.key) || activeDrag || dialog.open) return;
+        event.preventDefault();
+        const id = node.dataset.id;
+        const from = locationOf(id);
+        if (from === -1) return;
+        let target;
+        if (event.key === 'ArrowDown') target = STORAGE;
+        else if (event.key === 'ArrowUp' && from === STORAGE) target = originalColumns.get(id);
+        else if (from >= 0 && event.key === 'ArrowLeft') target = from - 1;
+        else if (from >= 0 && event.key === 'ArrowRight') target = from + 1;
+        else return;
+        if (target !== STORAGE && (target < 0 || target >= names.length)) return;
+        moveBall(id, from, target);
+        render();
+      });
+
+      $('toggle-counts').addEventListener('click', () => {
+        endDrag(null, true);
+        countsVisible = !countsVisible;
+        $('toggle-text').textContent = countsVisible ? '隐藏数量' : '显示数量';
+        $('toggle-counts').setAttribute('aria-pressed', String(countsVisible));
+        $('eye-slash').style.display = countsVisible ? '' : 'none';
+        render(false);
+      });
+      $('reset').addEventListener('click', () => {
+        endDrag(null, true);
+        restoreData();
+        render();
+        showToast('已恢复初始数据，一起重新观察吧！');
+      });
+      $('clear').addEventListener('click', () => {
+        endDrag(null, true);
+        if (!storage.length && columns.every(ids => !ids.length)) { showToast('现在没有篮球啦，点击恢复初始数据重新开始吧！'); return; }
+        dialog.showModal();
+      });
+      $('cancel-clear').addEventListener('click', () => dialog.close());
+      $('confirm-clear').addEventListener('click', () => {
+        endDrag(null, true);
+        columns = names.map(() => []);
+        storage = [];
+        originalColumns.clear();
+        redistributionReady.clear();
+        shadowExemptIds.clear();
+        dialog.close();
+        render();
+        showToast('已清空，点击恢复初始数据可以重新开始。');
+      });
+      dialog.addEventListener('click', event => {
+        const rect = dialog.getBoundingClientRect();
+        if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
+      });
+
+      $('fullscreen').addEventListener('click', async () => {
+        endDrag(null, true);
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+          else showToast('此浏览器暂不支持网页全屏，可使用浏览器的全屏功能。');
+        } catch (_) { showToast('暂时无法进入全屏，可使用浏览器的全屏功能。'); }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        const full = Boolean(document.fullscreenElement);
+        $('fullscreen-text').textContent = full ? '退出全屏' : '全屏展示';
+        $('fullscreen-icon').setAttribute('href', full ? '#icon-contract' : '#icon-expand');
+        $('fullscreen').setAttribute('aria-label', full ? '退出全屏' : '进入全屏');
+        $('fullscreen').title = full ? '退出全屏' : '进入全屏';
+      });
+
+      // 绘图区优先填满屏幕，再按其实际高度分配整数刻度与篮球大小。
+      // 顶部保留0.62个单位，让“个数”和最高刻度互不遮挡。
+      function fitStatisticsPlot() {
+        const plot = $('plot');
+        const height = plot.getBoundingClientRect().height;
+        if (!height || $('statistics-scene').hidden) return;
+        $('statistics-scene').style.setProperty('--unit', (height / (MAX + .62)) + 'px');
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        const plotObserver = new ResizeObserver(fitStatisticsPlot);
+        plotObserver.observe($('plot'));
+      }
+      window.addEventListener('resize', fitStatisticsPlot);
+      document.addEventListener('classroom:scenechange', event => {
+        if (event.detail.scene === 'statistics') requestAnimationFrame(fitStatisticsPlot);
+      });
+      restoreData();
+      fitStatisticsPlot();
+      render(false);
+    })();
+
+    // ==================== 平均数探究：独立的初始数据 ====================
+    // 这里的配置和状态不会改动原投篮统计场景。恢复按钮恢复本场景的数量和默认上限。
+    const AVERAGE_CONFIG = {
+      players: ['队员1', '队员2', '队员3'],
+      initial: [2, 6, 4],
+      max: 10,
+      // 第三列依次更换的队员；最后一位之后回到原来的队员3。
+      replacements: [
+        { name: '队员4', count: 2 },
+        { name: '队员5', count: 10 }
+      ]
+    };
+
+    (() => {
+      const $ = id => document.getElementById(id);
+      const scene = $('average-scene');
+      const names = AVERAGE_CONFIG.players.map(String);
+      const initialNames = names.slice();
+      const initial = AVERAGE_CONFIG.initial.slice();
+      const initialMax = AVERAGE_CONFIG.max;
+      const replacementChoices = [{ name: names[2], count: initial[2] }, ...(AVERAGE_CONFIG.replacements || [])];
+      let replacementIndex = 0;
+      let replaceButton = null;
+      let replaceText = null;
+      let replaceCompact = null;
+      const PICTOGRAPH_LIMIT = 10; // 纵轴上限不超过此值时，用单个篮球表示每次投篮。
+      if (!names.length || names.length !== initial.length || !Number.isSafeInteger(initialMax) || initialMax < 1 ||
+          initial.some(value => !Number.isSafeInteger(value) || value < 0 || value > initialMax)) {
+        throw new Error('请检查平均数配置：人数与数据应对应，数量为非负整数，默认上限不能小于初始数量。');
+      }
+      scene.style.setProperty('--avg-players', names.length);
+      let values = initial.slice();
+      let axisMax = initialMax;
+      let drag = null;
+      const maxInput = $('avg-max');
+      const keypad = $('avg-keypad');
+      let replaceOnDigit = true;
+      const items = [];
+      const format = number => number.toFixed(2).replace(/\.?0+$/, '');
+      const notify = message => document.dispatchEvent(new CustomEvent('classroom:notice', { detail: { message } }));
+
+      names.forEach((name, index) => {
+        const label = document.createElement('div');
+        label.className = 'avg-column-label';
+        const nameLabel = document.createElement('span');
+        nameLabel.textContent = name + '：';
+        const numberLabel = document.createElement('span');
+        numberLabel.className = 'avg-label-number';
+        const output = document.createElement('output');
+        output.id = 'avg-count-' + index;
+        numberLabel.append(output, '个');
+        label.append(nameLabel, numberLabel);
+        const card = document.createElement('div');
+        card.className = 'avg-player-card';
+        if (index === 2 && replacementChoices.length > 1) {
+          replaceButton = document.createElement('button');
+          replaceButton.type = 'button';
+          replaceButton.id = 'avg-replace-player';
+          replaceButton.className = 'avg-replace-button';
+          replaceButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>';
+          replaceText = document.createElement('span');
+          replaceText.className = 'replace-text';
+          replaceCompact = document.createElement('span');
+          replaceCompact.className = 'replace-compact';
+          replaceButton.append(replaceText, replaceCompact);
+          replaceButton.addEventListener('click', replaceThirdPlayer);
+          label.append(replaceButton);
+        }
+        const buttons = document.createElement('div');
+        buttons.className = 'counter-buttons';
+        const minus = document.createElement('button');
+        minus.type = 'button';
+        minus.className = 'counter-button';
+        minus.textContent = '−';
+        const plus = document.createElement('button');
+        plus.type = 'button';
+        plus.className = 'counter-button plus';
+        plus.textContent = '＋';
+        minus.addEventListener('click', () => adjust(index, -1));
+        plus.addEventListener('click', () => adjust(index, 1));
+        card.addEventListener('animationend', () => card.classList.remove('limit-flash'));
+        buttons.append(minus, plus);
+        card.append(label, buttons);
+        $('avg-labels').append(card);
+
+        const column = document.createElement('div');
+        column.className = 'avg-column';
+        const bar = document.createElement('div');
+        bar.className = 'avg-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        const unitBalls = document.createElement('div');
+        unitBalls.className = 'avg-unit-balls';
+        unitBalls.setAttribute('aria-hidden', 'true');
+        unitBalls.hidden = true;
+        const handle = document.createElement('button');
+        handle.type = 'button';
+        handle.className = 'avg-handle';
+        handle.dataset.index = index;
+        handle.setAttribute('role', 'slider');
+        handle.setAttribute('aria-label', '上下拖动调整' + name + '的投篮数量');
+        handle.setAttribute('aria-orientation', 'vertical');
+        handle.setAttribute('aria-valuemin', '0');
+        handle.setAttribute('aria-describedby', 'avg-keyboard-help');
+        handle.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#basketball"/></svg>';
+        handle.addEventListener('lostpointercapture', event => {
+          if (drag && drag.node === handle && drag.pointerId === event.pointerId) finishDrag(null, true);
+        });
+        column.append(bar, unitBalls, handle);
+        $('avg-columns').append(column);
+
+        items.push({ output, nameLabel, card, minus, plus, column, bar, unitBalls, handle });
+      });
+
+      function replaceThirdPlayer() {
+        if (!items[2] || replacementChoices.length < 2) return;
+        finishDrag(null, true);
+        closeKeypad(true);
+        replacementIndex = (replacementIndex + 1) % replacementChoices.length;
+        const next = replacementChoices[replacementIndex];
+        names[2] = String(next.name);
+        values[2] = next.count;
+        // 新队员的数据完整进入课堂；需要时扩展纵轴，不截断投篮数量。
+        const raised = axisMax < next.count;
+        if (raised) axisMax = Math.max(initialMax, next.count);
+        maxInput.value = axisMax;
+        clearScaleError();
+        buildAxis();
+        update();
+        notify('已更换为' + names[2] + '，投篮' + next.count + '个。' + (raised ? '纵坐标已调整为' + axisMax + '。' : ''));
+      }
+
+      // 一般使用五个等距区间；上限小于5时按每个整数生成刻度。
+      function buildAxis() {
+        $('avg-y-axis').querySelectorAll('.avg-tick').forEach(node => node.remove());
+        $('avg-grid-lines').replaceChildren();
+        const intervals = Math.min(5, axisMax);
+        for (let i = 0; i <= intervals; i++) {
+          const position = (i / intervals * 100) + '%';
+          const tick = document.createElement('span');
+          tick.className = 'avg-tick';
+          tick.textContent = format(axisMax * i / intervals);
+          tick.style.bottom = position;
+          tick.setAttribute('aria-hidden', 'true');
+          $('avg-y-axis').append(tick);
+          const line = document.createElement('div');
+          line.className = 'avg-grid-line' + (i === 0 ? ' baseline' : '');
+          line.style.bottom = position;
+          $('avg-grid-lines').append(line);
+        }
+      }
+
+      function update() {
+        const pictograph = axisMax <= PICTOGRAPH_LIMIT;
+        scene.classList.toggle('is-pictograph', pictograph);
+        $('avg-instructions').textContent = pictograph
+          ? '每个篮球表示1次投篮，拖动篮球或点击 ＋ / － 调整数量。'
+          : '拖动柱顶篮球或点击 ＋ / －，观察平均数的变化。';
+        values.forEach((value, index) => {
+          const item = items[index];
+          const percent = value / axisMax * 100;
+          item.output.textContent = value;
+          item.nameLabel.textContent = names[index] + '：';
+          item.output.classList.toggle('avg-long-number', String(value).length > 4);
+          item.output.setAttribute('aria-label', names[index] + '：' + value + '个');
+          item.bar.style.height = percent + '%';
+          item.bar.hidden = pictograph;
+          item.unitBalls.hidden = !pictograph;
+          if (pictograph) {
+            // 仅在小刻度场景生成图标，最多10颗；大刻度保留伸缩柱，不堆叠大量图片。
+            while (item.unitBalls.children.length > value) item.unitBalls.lastElementChild.remove();
+            while (item.unitBalls.children.length < value) {
+              const ball = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+              ball.classList.add('avg-unit-ball');
+              ball.setAttribute('viewBox', '0 0 64 64');
+              const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+              use.setAttribute('href', '#basketball');
+              ball.append(use);
+              item.unitBalls.append(ball);
+            }
+            Array.from(item.unitBalls.children).forEach((ball, row) => {
+              // 与投篮统计一致：第n颗球的上沿对应n刻度。
+              ball.style.bottom = 'calc(' + ((row + 1) / axisMax * 100) + '% - var(--avg-icon-size, 12px))';
+              ball.classList.toggle('is-top-ball', row === value - 1);
+            });
+          } else {
+            item.unitBalls.replaceChildren();
+            item.handle.style.removeProperty('left');
+          }
+          // 篮球模式对齐最上方的球，柱形模式对齐柱顶；整个触摸按钮始终夹在绘图区内。
+          const handleBottom = pictograph && value > 0
+            ? 'calc(' + percent + '% - var(--avg-icon-size, 12px) / 2 - var(--avg-handle-size) / 2)'
+            : 'calc(' + percent + '% - var(--avg-handle-size) / 2)';
+          item.handle.style.bottom = 'clamp(0px, ' + handleBottom + ', calc(100% - var(--avg-handle-size)))';
+          item.handle.setAttribute('aria-label', '上下拖动调整' + names[index] + '的投篮数量');
+          item.handle.setAttribute('aria-valuemax', axisMax);
+          item.handle.setAttribute('aria-valuenow', value);
+          item.handle.setAttribute('aria-valuetext', value + '个');
+          item.minus.disabled = value === 0;
+          item.minus.setAttribute('aria-label', '给' + names[index] + '减少1个篮球');
+          item.plus.setAttribute('aria-disabled', String(value >= axisMax));
+          item.plus.setAttribute('aria-label', '给' + names[index] + '增加1个篮球');
+        });
+        if (replaceButton) {
+          const nextIndex = (replacementIndex + 1) % replacementChoices.length;
+          const next = replacementChoices[nextIndex];
+          replaceText.textContent = (nextIndex === 0 ? '换回' : '换') + next.name;
+          replaceCompact.textContent = (nextIndex === 0 ? '回' : '换') + String(next.name).replace(/^队员/, '');
+          replaceButton.setAttribute('aria-label', '将第三列更换为' + next.name + '，投篮' + next.count + '个');
+          replaceButton.title = '更换为' + next.name + '（' + next.count + '个）';
+        }
+        const sum = values.reduce((total, value) => total + value, 0);
+        const mean = sum / values.length;
+        // 位置使用原始 mean，仅标签格式化；例如 1、2、4 的位置始终按 7÷3 计算。
+        const position = (mean / axisMax * 100) + '%';
+        $('avg-mean-line').style.bottom = position;
+        $('avg-axis-mean').style.bottom = position;
+        scene.style.setProperty('--avg-mean-position', position);
+        $('avg-axis-mean').textContent = format(mean);
+        $('avg-mean-value').textContent = format(mean);
+        $('avg-mean-value').setAttribute('aria-label', '平均数：' + format(mean) + '个');
+        fitPictographs();
+        fitMeanLabel();
+      }
+
+      function fitPictographs() {
+        if (scene.hidden || axisMax > PICTOGRAPH_LIMIT) return;
+        const height = $('avg-plot').getBoundingClientRect().height;
+        if (!height) return;
+        items.forEach(item => {
+          const ballArea = item.unitBalls.getBoundingClientRect().width;
+          const size = Math.max(1, Math.min(104, height / axisMax * .92, ballArea * .94));
+          item.column.style.setProperty('--avg-icon-size', size + 'px');
+          const width = item.column.getBoundingClientRect().width;
+          const handleSize = item.handle.getBoundingClientRect().width;
+          // 大的透明触摸目标覆盖顶端篮球及相邻箭头，图标和手柄均保持在各列内。
+          const preferredCenter = ballArea / 2 + size / 2 + 30 - handleSize / 2;
+          const center = Math.max(handleSize / 2, Math.min(preferredCenter, width - handleSize / 2));
+          item.handle.style.left = center + 'px';
+        });
+      }
+
+      function fitMeanLabel() {
+        if (scene.hidden) return;
+        const output = $('avg-mean-value');
+        const amount = output.parentElement;
+        output.style.removeProperty('--avg-fitted-size');
+        const available = amount.getBoundingClientRect().width;
+        const natural = output.getBoundingClientRect().width;
+        if (available > 0 && natural > available) {
+          const preferred = parseFloat(getComputedStyle(output).fontSize);
+          output.style.setProperty('--avg-fitted-size', (preferred * (available - .5) / natural) + 'px');
+        }
+        const badge = $('avg-mean-badge');
+        badge.style.setProperty('--avg-badge-clearance', (badge.getBoundingClientRect().height / 2 + 8) + 'px');
+      }
+
+      // 只观察固定标注栏的宽度，字号变化不会反过来改变图表布局。
+      if (typeof ResizeObserver !== 'undefined') {
+        const meanLabelObserver = new ResizeObserver(fitMeanLabel);
+        meanLabelObserver.observe($('avg-mean-badge').parentElement);
+        const pictographObserver = new ResizeObserver(fitPictographs);
+        pictographObserver.observe($('avg-plot'));
+      }
+      window.addEventListener('resize', fitMeanLabel);
+      window.addEventListener('resize', fitPictographs);
+      document.addEventListener('classroom:scenechange', event => {
+        if (event.detail.scene === 'average') requestAnimationFrame(() => { fitMeanLabel(); fitPictographs(); });
+      });
+
+      function setValue(index, value) {
+        const next = Math.max(0, Math.min(axisMax, Math.round(value)));
+        if (values[index] === next) return;
+        values[index] = next;
+        update();
+      }
+
+      function adjust(index, delta) {
+        if (drag) return;
+        if (delta > 0 && values[index] >= axisMax) {
+          notify(names[index] + '最多可设为' + axisMax + '个，可以请老师调整纵坐标上限。');
+          const card = items[index].card;
+          card.classList.remove('limit-flash');
+          void card.offsetWidth;
+          card.classList.add('limit-flash');
+          return;
+        }
+        setValue(index, values[index] + delta);
+      }
+
+      // 使用数值增量映射拖动距离，按下的位置不影响结果，也不会改变页面滚动位置。
+      $('avg-columns').addEventListener('pointerdown', event => {
+        const topBall = event.target.closest('.avg-unit-ball.is-top-ball');
+        const handle = event.target.closest('.avg-handle') || (topBall && topBall.closest('.avg-column').querySelector('.avg-handle'));
+        if (!handle || event.button !== 0) return;
+        event.preventDefault();
+        if (drag || event.isPrimary === false || scene.hidden) return;
+        const index = Number(handle.dataset.index);
+        const height = $('avg-plot').getBoundingClientRect().height;
+        if (!height) return;
+        drag = { node: handle, index, pointerId: event.pointerId, startY: event.clientY, startValue: values[index], height, max: axisMax };
+        handle.classList.add('is-adjusting');
+        document.body.classList.add('is-average-dragging');
+        try { handle.setPointerCapture(event.pointerId); }
+        catch (_) { finishDrag(null, true); }
+      });
+
+      function updateDrag(event) {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        if (event.cancelable) event.preventDefault();
+        setValue(drag.index, drag.startValue + (drag.startY - event.clientY) / drag.height * drag.max);
+      }
+
+      function finishDrag(event, cancelled = false) {
+        if (!drag || (event && event.pointerId !== drag.pointerId)) return;
+        if (event && !cancelled) updateDrag(event);
+        const previous = drag;
+        drag = null;
+        previous.node.classList.remove('is-adjusting');
+        document.body.classList.remove('is-average-dragging');
+        try {
+          if (previous.node.hasPointerCapture(previous.pointerId)) previous.node.releasePointerCapture(previous.pointerId);
+        } catch (_) { /* 已由浏览器释放的指针不需要再次处理。 */ }
+        if (cancelled) setValue(previous.index, previous.startValue);
+      }
+
+      window.addEventListener('pointermove', updateDrag, { passive: false });
+      window.addEventListener('pointerup', event => finishDrag(event));
+      window.addEventListener('pointercancel', event => finishDrag(event, true));
+      window.addEventListener('blur', () => finishDrag(null, true));
+      window.addEventListener('resize', () => finishDrag(null, true));
+      document.addEventListener('visibilitychange', () => { if (document.hidden) finishDrag(null, true); });
+      document.addEventListener('classroom:scenechange', () => {
+        finishDrag(null, true);
+        closeKeypad(true);
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && drag) { event.preventDefault(); finishDrag(null, true); }
+      });
+      $('avg-columns').addEventListener('contextmenu', event => event.preventDefault());
+      $('avg-columns').addEventListener('dragstart', event => event.preventDefault());
+      $('avg-columns').addEventListener('keydown', event => {
+        const handle = event.target.closest('.avg-handle');
+        if (!handle || drag) return;
+        const index = Number(handle.dataset.index);
+        const page = Math.max(1, Math.round(axisMax / 10));
+        const changes = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: page, PageDown: -page };
+        if (Object.prototype.hasOwnProperty.call(changes, event.key)) {
+          event.preventDefault();
+          adjust(index, changes[event.key]);
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          setValue(index, event.key === 'Home' ? 0 : axisMax);
+        }
+      });
+
+      function clearScaleError() {
+        $('avg-scale-error').hidden = true;
+        $('avg-scale-error').textContent = '';
+        $('avg-keypad-error').hidden = true;
+        $('avg-keypad-error').textContent = '';
+        $('avg-max').removeAttribute('aria-invalid');
+      }
+
+      // 数字键盘是非模态浮层，不锁定输入框，实体键盘仍可直接编辑。
+      function positionKeypad() {
+        if (keypad.hidden) return;
+        const viewport = window.visualViewport;
+        const leftEdge = viewport ? viewport.offsetLeft : 0;
+        const topEdge = viewport ? viewport.offsetTop : 0;
+        const width = viewport ? viewport.width : window.innerWidth;
+        const height = viewport ? viewport.height : window.innerHeight;
+        const anchor = $('avg-scale-field').getBoundingClientRect();
+        if (anchor.bottom < topEdge || anchor.top > topEdge + height) { closeKeypad(true); return; }
+        keypad.style.maxHeight = Math.max(80, height - 24) + 'px';
+        keypad.style.width = Math.min(264, Math.max(80, width - 24)) + 'px';
+        const rect = keypad.getBoundingClientRect();
+        const left = Math.max(leftEdge + 12, Math.min(anchor.right - rect.width, leftEdge + width - rect.width - 12));
+        let top = anchor.bottom + 10;
+        if (top + rect.height > topEdge + height - 12) top = anchor.top - rect.height - 10;
+        top = Math.max(topEdge + 12, Math.min(top, topEdge + height - rect.height - 12));
+        keypad.style.left = left + 'px';
+        keypad.style.top = top + 'px';
+      }
+
+      function openKeypad() {
+        if (scene.hidden || !keypad.hidden) return;
+        finishDrag(null, true);
+        keypad.hidden = false;
+        replaceOnDigit = true;
+        maxInput.setAttribute('aria-expanded', 'true');
+        $('avg-keypad-toggle').setAttribute('aria-expanded', 'true');
+        $('avg-keypad-toggle').setAttribute('aria-label', '关闭屏幕数字键盘');
+        maxInput.focus({ preventScroll: true });
+        maxInput.select();
+        positionKeypad();
+      }
+
+      function closeKeypad(restore = true, focusInput = false) {
+        if (keypad.hidden) return;
+        // 未确认的输入作为草稿；取消或点击外部时恢复已生效的坐标上限。
+        if (restore) { maxInput.value = axisMax; clearScaleError(); }
+        keypad.hidden = true;
+        maxInput.setAttribute('aria-expanded', 'false');
+        $('avg-keypad-toggle').setAttribute('aria-expanded', 'false');
+        $('avg-keypad-toggle').setAttribute('aria-label', '打开屏幕数字键盘');
+        if (focusInput) maxInput.focus({ preventScroll: true });
+      }
+
+      function editFromKeypad(value) {
+        maxInput.value = value;
+        // 与实体键盘输入走同一个编辑事件，但不会在每按一个数字时改动坐标。
+        maxInput.dispatchEvent(new Event('input', { bubbles: true }));
+        maxInput.focus({ preventScroll: true });
+      }
+
+      maxInput.addEventListener('click', openKeypad);
+      maxInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) {
+          event.preventDefault();
+          applyScale();
+        }
+      });
+      maxInput.addEventListener('input', () => {
+        replaceOnDigit = false;
+        clearScaleError();
+        positionKeypad();
+      });
+      $('avg-keypad-toggle').addEventListener('click', () => {
+        if (keypad.hidden) openKeypad();
+        else closeKeypad(true, true);
+      });
+      $('avg-keypad-grid').addEventListener('click', event => {
+        const button = event.target.closest('[data-digit]');
+        if (!button || !/^[0-9]$/.test(button.dataset.digit)) return;
+        const digit = button.dataset.digit;
+        editFromKeypad(replaceOnDigit || maxInput.value === '0' ? digit : maxInput.value + digit);
+      });
+      $('avg-keypad-clear').addEventListener('click', () => editFromKeypad(''));
+      $('avg-keypad-backspace').addEventListener('click', () => editFromKeypad(replaceOnDigit ? '' : maxInput.value.slice(0, -1)));
+      $('avg-keypad-cancel').addEventListener('click', () => closeKeypad(true, true));
+      $('avg-keypad-close').addEventListener('click', () => closeKeypad(true, true));
+      $('avg-keypad-confirm').addEventListener('click', () => applyScale());
+      document.addEventListener('pointerdown', event => {
+        if (!keypad.hidden && !$('avg-scale-form').contains(event.target)) closeKeypad(true);
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !keypad.hidden) {
+          event.preventDefault();
+          closeKeypad(true, true);
+        }
+      });
+      $('avg-scale-form').addEventListener('focusout', () => requestAnimationFrame(() => {
+        if (!keypad.hidden && !$('avg-scale-form').contains(document.activeElement)) closeKeypad(true);
+      }));
+      window.addEventListener('resize', positionKeypad);
+      window.addEventListener('scroll', positionKeypad, { passive: true, capture: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', positionKeypad);
+        window.visualViewport.addEventListener('scroll', positionKeypad);
+      }
+
+      function applyScale(event) {
+        if (event) event.preventDefault();
+        finishDrag(null, true);
+        const raw = $('avg-max').value.trim();
+        const candidate = Number(raw);
+        let error = '';
+        // 限制到安全整数范围，使总数、平均数和拖动的整数计算保持可靠。
+        if (!raw || !Number.isSafeInteger(candidate) || candidate < 1 || candidate > Math.floor(Number.MAX_SAFE_INTEGER / names.length)) {
+          error = '请输入有效的正整数上限。';
+        } else if (candidate < Math.max(...values)) {
+          error = '纵坐标上限不能小于现有投篮数量';
+        }
+        if (error) {
+          $('avg-scale-error').textContent = error;
+          $('avg-scale-error').hidden = false;
+          $('avg-max').setAttribute('aria-invalid', 'true');
+          if (!keypad.hidden) {
+            $('avg-keypad-error').textContent = error;
+            $('avg-keypad-error').hidden = false;
+            positionKeypad();
+          }
+          return false;
+        }
+        clearScaleError();
+        axisMax = candidate;
+        $('avg-max').value = axisMax;
+        buildAxis();
+        update();
+        closeKeypad(false, true);
+        return true;
+      }
+      $('avg-scale-form').addEventListener('submit', applyScale);
+      $('avg-max').addEventListener('change', event => {
+        if (keypad.hidden) applyScale(event);
+      });
+      $('avg-reset').addEventListener('click', () => {
+        finishDrag(null, true);
+        closeKeypad(true);
+        values = initial.slice();
+        names.splice(0, names.length, ...initialNames);
+        replacementIndex = 0;
+        items.forEach(({ card }) => card.classList.remove('limit-flash'));
+        axisMax = initialMax;
+        $('avg-max').value = axisMax;
+        clearScaleError();
+        buildAxis();
+        update();
+        notify('已恢复平均数探究的初始数据和默认纵坐标。');
+      });
+      $('avg-max').value = axisMax;
+      buildAxis();
+      update();
+    })();
+
+    // 场景切换仅管理显示，两个场景的数量、坐标设置和操作记录相互独立。
+    (() => {
+      const tabs = Array.from(document.querySelectorAll('.scene-tab'));
+      let current = 'statistics';
+      function selectScene(name) {
+        if (name === current) return;
+        document.dispatchEvent(new CustomEvent('classroom:scenechange', { detail: { scene: name } }));
+        current = name;
+        document.getElementById('statistics-scene').hidden = name !== 'statistics';
+        document.getElementById('average-scene').hidden = name !== 'average';
+        tabs.forEach(tab => {
+          const selected = tab.dataset.scene === name;
+          tab.setAttribute('aria-selected', String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+        });
+        document.getElementById('page-title').textContent = name === 'average' ? '飞鱼队平均数探究' : '飞鱼队队员投篮情况';
+        document.getElementById('page-subheading').textContent = name === 'average' ? '上下拖一拖，观察数量与平均数的变化。' : '观察每一列，一起数一数、比一比。';
+      }
+      tabs.forEach(tab => tab.addEventListener('click', () => selectScene(tab.dataset.scene)));
+      document.querySelector('.scene-tabs').addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[tabs.length - 1] : tabs.find(tab => tab.dataset.scene !== current);
+        selectScene(next.dataset.scene);
+        next.focus();
+      });
+    })();
+  </script>
+</body>
+</html>
