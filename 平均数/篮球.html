@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#edf5f8">
   <meta name="application-name" content="篮球">
   <title>篮球 · 小明5次投篮情况</title>
@@ -13,19 +13,15 @@
     :root {
       color-scheme: light;
       --ink: #203c53;
-      --muted: #728795;
-      --blue: #2474ad;
-      --line: #dce7ed;
-      --unit: clamp(40px, 5vh, 62px);
-      --headroom: calc(var(--unit) * .62);
-      --max: 7;
       font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      min-width: 320px;
       min-height: 100vh;
+      min-height: 100svh;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
       color: var(--ink);
       background:
         radial-gradient(ellipse at 2% 0%, #dceef5 0, transparent 45%),
@@ -34,8 +30,7 @@
       user-select: none;
       overscroll-behavior: none;
     }
-    button { font: inherit; color: inherit; cursor: pointer; }
-    button, .ball { touch-action: manipulation; }
+    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
     button:focus-visible { outline: 3px solid #176da6; outline-offset: 5px; }
     button:disabled { cursor: default; }
     svg { display: block; flex-shrink: 0; pointer-events: none; }
@@ -45,18 +40,15 @@
     .heading { display: flex; align-items: center; gap: 17px; min-width: 0; }
     .team-mark {
       width: 66px; height: 66px; display: grid; place-items: center;
-      background: #dcecf3; border: 1px solid #c9e0eb; border-radius: 22px; color: var(--blue);
+      background: #dcecf3; border: 1px solid #c9e0eb; border-radius: 22px;
     }
-    .eyebrow { margin: 0 0 7px; color: #57809a; font-size: 13px; letter-spacing: .16em; font-weight: 700; }
     h1 { margin: 0; font-size: clamp(23px, 3.1vw, 36px); letter-spacing: .025em; line-height: 1.35; }
-    .subheading { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
     .button {
       min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
       padding: 11px 19px; border: 1px solid #d8e3e9; border-radius: 14px;
       background: #fff; font-size: 15px; font-weight: 700; white-space: nowrap;
       transition: background .15s, box-shadow .15s, transform .15s;
     }
-    .button:hover { background: #f3f8fb; box-shadow: 0 3px 9px #203c5308; }
     .button:active { transform: translateY(1px); }
     .button svg { width: 20px; height: 20px; }
     .fullscreen { background: #ffffff80; flex-shrink: 0; }
@@ -65,20 +57,24 @@
     .scene-tabs { display: inline-flex; gap: 4px; padding: 5px; border: 1px solid #d4e3ec; border-radius: 16px; background: #e0edf4; }
     .scene-tab { min-height: 44px; padding: 9px 16px; border: 0; border-radius: 11px; color: #6b879b; background: transparent; font-size: 15px; font-weight: 700; white-space: nowrap; }
     .scene-tab[aria-selected="true"] { color: #276e9c; background: #fff; box-shadow: 0 2px 7px #20415c0c; }
-    .scene-tab:hover { color: #276e9c; }
-    body:has(.app[data-scene="statistics"]) { min-width: 0; }
-    .app[data-scene="statistics"] .average-mark,
-    .app[data-scene="average"] .statistics-mark { display: none; }
-    #statistics-scene {
+    .chart-scene {
+      --viewport-height: 100vh;
+      --safe-area-height: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
       --chart-offset: 235px;
-      --unit: clamp(26px, min(calc((100vh - var(--chart-offset)) / 13.3), 11vw), 64px);
+      --chart-controls-height: 0px;
+      --available-chart-height: calc(var(--viewport-height) - var(--safe-area-height)
+        - var(--chart-offset) - var(--chart-controls-height) - var(--touch-controls-height, 0px));
+      --unit: clamp(26px, min(calc(var(--available-chart-height) / 13.3), 11vw), 64px);
       --ball-size: calc(var(--unit) * .86);
-      --headroom: calc(var(--unit) * .67);
+      --headroom: calc(var(--unit) * .82);
       --axis-width: clamp(29px, 8vw, calc(var(--unit) * 1.15));
       --axis-font: clamp(14px, min(calc(var(--unit) * .62), 4.05vw), 37px);
       --axis-end-width: calc(2 * var(--axis-font) + 12px);
       --axis-ink: #4c5972;
       --arrow-size: clamp(8px, calc(var(--unit) * .32), 18px);
+    }
+    @supports (height: 100svh) {
+      .chart-scene { --viewport-height: 100svh; }
     }
     .board {
       padding: 21px 28px 22px; border: 1px solid #e1eaf0; border-radius: 27px;
@@ -90,10 +86,10 @@
       color: #44555f; font-size: var(--axis-font); font-weight: 700;
     }
     .axis-heading {
-      grid-column: 2; justify-self: start; margin: 0 0 calc(var(--unit) * .35);
+      grid-column: 2; grid-row: 1; justify-self: start; margin: 0 0 calc(var(--unit) * .35);
       transform: translateX(-50%);
     }
-    .y-axis, .plot { position: relative; height: calc(var(--unit) * var(--max) + var(--headroom)); }
+    .y-axis, .plot { grid-row: 2; position: relative; height: calc(var(--unit) * var(--max) + var(--headroom)); }
     .y-axis { grid-column: 1; }
     .plot { grid-column: 2; }
     .tick {
@@ -135,50 +131,45 @@
       position: absolute; width: var(--ball-size); height: var(--ball-size); padding: 0; border: 0;
       border-radius: 50%; background: none; transform: translateX(-50%); cursor: grab;
       pointer-events: auto; touch-action: none; -webkit-user-drag: none; -webkit-touch-callout: none;
-      filter: drop-shadow(0 2px 2px #9d4b2020); will-change: transform;
+      filter: drop-shadow(0 2px 2px #9d4b2020);
     }
     .ball svg { width: 100%; height: 100%; overflow: visible; }
-    .ball:hover { filter: drop-shadow(0 3px 4px #9d4b2040); }
     /* 篮球换列后显示红色阴影，回到原列时清除。 */
     .ball.moved { box-shadow: 0 0 0 3px #be1e2de6, 0 0 12px 4px #d21e2db8; }
     .ball.dragging {
       position: fixed; z-index: 100; bottom: auto; transform: scale(1.12); cursor: grabbing;
-      filter: drop-shadow(0 9px 7px #6e482638);
+      filter: drop-shadow(0 9px 7px #6e482638); will-change: translate;
     }
     body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
-    .attempt-labels { grid-column: 2; text-align: center; }
+    .attempt-labels { grid-column: 2; grid-row: 3; text-align: center; }
     .attempt, .x-caption { position: relative; padding-top: clamp(8px, calc(var(--unit) * .28), 16px); white-space: nowrap; }
     .attempt::before {
       content: ""; position: absolute; left: 50%; bottom: 100%; width: 1px;
       height: calc(var(--unit) * .14); background: var(--axis-ink);
     }
-    .attempt-count {
-      display: block; margin-top: 4px; line-height: 1.1; color: #253149;
-      font-size: clamp(18px, calc(var(--unit) * .68), 40px); font-weight: 800; font-variant-numeric: tabular-nums;
+    .column-count-layer { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+    .column-count {
+      position: absolute; left: 50%; bottom: calc(var(--count) * var(--unit) + 4px);
+      transform: translateX(-50%); line-height: 1; color: #64758a; font-weight: 700;
+      font-size: clamp(16px, calc(var(--unit) * .6), 32px); font-variant-numeric: tabular-nums;
     }
-    .x-caption { grid-column: 3; align-self: start; text-align: right; }
-    .counter-buttons { display: flex; justify-content: center; gap: 15px; }
-    .counter-button {
-      display: grid; place-items: center; width: 52px; height: 48px; padding: 0; border-radius: 13px;
-      border: 1px solid #d6e5ee; color: #397aa6; background: #f2f7fb;
-      font-size: 31px; font-weight: 500; line-height: 1; transition: background .15s, transform .15s;
-    }
-    .counter-button:hover { background: #e5f0f8; }
-    .counter-button:active { transform: scale(.94); }
-    .counter-button.plus { border-color: #347caa; color: #fff; background: #347caa; }
-    .counter-button.plus:hover { background: #266a98; }
-    .counter-button.plus[aria-disabled="true"] { border-color: #95b7cd; background: #95b7cd; }
-    .counter-button:disabled { color: #b9c8d2; background: #f6f8fa; border-color: #e8eef2; }
+    .x-caption { grid-column: 3; grid-row: 3; align-self: start; text-align: right; }
     .limit-flash { animation: warm-pulse .55s ease-in-out 2; }
     @keyframes warm-pulse { 50% { background: #fff0df; box-shadow: 0 0 0 3px #f4bd7c; } }
     .below-board { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 20px 2px 0; }
-    .statistics-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+    .chart-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-inline-start: auto; }
     .help { display: flex; align-items: center; gap: 9px; margin: 0; color: #6c8798; font-size: 14px; line-height: 1.7; }
     .help svg { width: 22px; height: 22px; }
     .reset { border-color: #c6dbe9; background: #e2eef6; color: #356e96; }
-    .reset:hover { background: #d8e9f4; }
+    @media (hover: hover) {
+      .button:hover { background: #f3f8fb; box-shadow: 0 3px 9px #203c5308; }
+      .scene-tab:hover { color: #276e9c; }
+      .ball:hover:not(.dragging) { filter: drop-shadow(0 3px 4px #9d4b2040); }
+      .reset:hover { background: #d8e9f4; }
+    }
     .toast {
-      position: fixed; z-index: 200; left: 50%; bottom: 24px; max-width: calc(100% - 32px); width: max-content;
+      position: fixed; z-index: 200; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      max-width: calc(100% - 32px); width: max-content;
       padding: 14px 23px; border: 1px solid #f1d8b6; border-radius: 16px; color: #845123; background: #fff8eb;
       box-shadow: 0 6px 28px #203c531a; font-size: 17px; font-weight: 700; text-align: center;
       transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
@@ -186,96 +177,35 @@
     .toast.visible { opacity: 1; transform: translate(-50%, 0); }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-    /* 平均数场景的坐标比例独立设置，不修改原投篮统计图的尺寸和数据。 */
-    .average-scene {
-      --avg-axis-width: 112px;
-      --avg-note-width: 0px;
-      --avg-badge-width: clamp(84px, calc(100% / var(--avg-players) / 2 - 75px), 120px);
-      --avg-value-size: 18px;
-      --avg-tick-room: 52px;
-      --avg-handle-size: 52px;
+    #average-scene {
       --avg-reference-color: #b58900;
-      --avg-plot-height: calc(var(--unit) * var(--max) + var(--headroom));
-      --avg-players: 3;
+      --mean-badge-font: clamp(15px, calc(var(--unit) * .35 + 2px), 22px);
+      --axis-end-width: max(calc(3.5 * var(--mean-badge-font) + 16px), calc(2 * var(--axis-font) + 12px));
     }
-    .avg-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
-    .avg-toolbar-actions { display: flex; gap: 8px; }
-    .avg-toolbar-actions .button { min-height: 44px; padding: 8px 12px; gap: 6px; }
+    .avg-columns { z-index: 5; }
+    .avg-column { position: relative; min-width: 0; }
+    .avg-unit-ball {
+      position: absolute; left: 50%; width: var(--ball-size); height: var(--ball-size); transform: translateX(-50%);
+      filter: drop-shadow(0 2px 2px #9d4b2020);
+    }
     .avg-line-toggle::before { content: ""; width: 16px; border-top: 3px dashed var(--avg-reference-color); }
     .avg-line-toggle[aria-pressed="true"] { color: #795c00; border-color: var(--avg-reference-color); background: #fff5d7; }
-    .avg-toolbar-actions .button[aria-disabled="true"] { color: #617b8f; border-color: #d8e3e9; background: #f3f6f8; cursor: default; }
-    .avg-axis-heading { margin: 0 0 0 calc(var(--avg-axis-width) - 34px); font-size: 15px; font-weight: 700; }
-    .avg-labels {
-      display: grid; grid-template-columns: repeat(var(--avg-players), minmax(0, 1fr));
-      margin-left: var(--avg-axis-width); margin-right: var(--avg-note-width);
-    }
-    .avg-labels { align-items: stretch; margin-top: 10px; gap: 12px; }
-    .avg-player-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 9px 8px 12px; border: 1px solid #e3edf3; border-radius: 17px; background: #f7fafc; }
-    .avg-player-card:nth-child(3n + 2) { border-color: #dfebe5; background: #f5faf7; }
-    .avg-player-card:nth-child(3n) { border-color: #f1e4d4; background: #fff9f2; }
-    .avg-player-card .counter-buttons { margin-top: auto; }
-    .avg-column-label { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; min-height: 44px; font-size: 16px; font-weight: 700; text-align: center; }
-    .avg-column-label > span:first-child { white-space: nowrap; }
-    .avg-column-label .avg-label-number { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-    .avg-column-label output { color: #b56826; font-size: 21px; font-variant-numeric: tabular-nums; }
-    .avg-graph { position: relative; display: grid; grid-template-columns: var(--avg-axis-width) minmax(0, 1fr); }
-    .avg-y-axis, .avg-plot, .avg-mean-note { position: relative; height: var(--avg-plot-height); }
-    .avg-mean-note { position: absolute; top: 0; left: var(--avg-axis-width); right: 0; z-index: 7; pointer-events: none; }
-    .avg-y-axis::after {
-      content: ""; position: absolute; top: -7px; right: -5px; z-index: 4;
-      border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid #8ba2b2;
-    }
-    .avg-tick { position: absolute; right: 13px; line-height: 1; transform: translateY(50%); color: #516c80; font-size: 16px; font-variant-numeric: tabular-nums; }
-    .avg-grid-lines, .avg-columns { position: absolute; inset: 0; }
-    .avg-grid-lines { z-index: 1; pointer-events: none; }
-    .avg-grid-line { position: absolute; left: 0; right: 0; height: 1px; background: #e3edf2; }
-    .avg-grid-line.baseline { height: 2px; background: #8ba2b2; }
-    .avg-plot::before { content: ""; position: absolute; bottom: 0; left: -1px; z-index: 3; width: 2px; height: 100%; background: #8ba2b2; }
-    .avg-plot::after {
-      content: ""; position: absolute; bottom: -4px; right: -7px; z-index: 3;
-      border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 9px solid #8ba2b2;
-    }
-    .avg-columns { display: grid; grid-template-columns: repeat(var(--avg-players), minmax(0, 1fr)); }
-    .avg-column { position: relative; min-width: 0; }
-    .avg-column::before { content: ""; position: absolute; inset: 0 12%; border-radius: 15px 15px 0 0; background: #f3f8fc; }
-    .avg-column:nth-child(3n + 2)::before { background: #f1f8f5; }
-    .avg-column:nth-child(3n)::before { background: #fff7ed; }
-    .avg-handle {
-      position: absolute; left: 50%; z-index: 6; width: var(--avg-handle-size); height: var(--avg-handle-size);
-      transform: translateX(-50%); padding: 0; border: 0; border-radius: 50%; background: transparent;
-      cursor: ns-resize; touch-action: none; -webkit-touch-callout: none;
-    }
-    .avg-handle::after {
-      content: "↕"; position: absolute; right: 0; bottom: calc(50% - 11px); display: grid; place-items: center;
-      width: 22px; height: 22px; border: 1px solid #d5e3eb; border-radius: 50%; color: #347caa; background: #fff;
-      font-size: 18px; line-height: 1; box-shadow: 0 2px 5px #346a8b1a; pointer-events: none;
-    }
-    .avg-handle:hover::after, .avg-handle.is-adjusting::after { color: #fff; border-color: #347caa; background: #347caa; box-shadow: 0 0 0 3px #347caa20; }
-    /* 每颗球占一个整数单位，箭头手柄单独提示，避免多算一颗篮球。 */
-    .avg-unit-balls { position: absolute; inset: 0 28px 0 0; z-index: 2; pointer-events: none; }
-    .avg-unit-ball { position: absolute; left: 50%; width: var(--avg-icon-size, 12px); height: var(--avg-icon-size, 12px); transform: translateX(-50%); }
-    .avg-unit-ball.is-top-ball { pointer-events: auto; cursor: ns-resize; touch-action: none; }
-    body.is-average-dragging, body.is-average-dragging * { cursor: ns-resize !important; }
-    /* 红线、轴旁数值和右侧标注共享未四舍五入的百分比位置。 */
     .avg-mean-line, .avg-extreme-line { position: absolute; left: 0; right: 0; z-index: 4; height: 0; pointer-events: none; }
     .avg-mean-line::before, .avg-extreme-line::before { content: ""; position: absolute; left: 0; right: 0; }
     .avg-mean-line::before { top: 0; border-top: 2px dashed #cf3546; }
     .avg-extreme-line::before { top: -1px; border-top: 3px dashed var(--avg-reference-color); }
-    /* 数量全相等时，让三条线在同一刻度附近并排显示。 */
-    .avg-plot.has-equal-values .avg-highest::before { top: -4px; }
-    .avg-plot.has-equal-values .avg-lowest::before { top: 3px; }
-    .avg-axis-mean { position: absolute; right: var(--avg-tick-room); z-index: 5; padding: 4px 5px; border-radius: 6px; color: #b72d3e; background: #ffedf0; font-size: 14px; font-weight: 800; line-height: 1.2; transform: translateY(50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .avg-axis-mean::after { content: ""; position: absolute; right: -5px; top: calc(50% - 4px); border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 5px solid #f9c3cb; }
-    /* 标注始终位于图表最右侧；大屏利用末列旁的空白，窄屏使用紧凑侧栏。 */
-    .avg-mean-badge { position: absolute; right: 0; width: var(--avg-badge-width); bottom: clamp(var(--avg-badge-clearance, 40px), var(--avg-mean-position, 20%), calc(100% - var(--avg-badge-clearance, 40px))); display: grid; row-gap: 3px; padding: 7px 8px; border: 1px solid #f3cbd2; border-radius: 10px; color: #bd3041; background: #fff5f6; font-size: 14px; font-weight: 700; line-height: 1.35; transform: translateY(50%); }
-    .avg-mean-heading { display: flex; align-items: baseline; gap: 2px; white-space: nowrap; }
-    .avg-mean-unit { font-size: .7em; color: #c55b67; }
-    .avg-mean-amount { display: block; min-width: 0; width: 100%; }
-    .avg-mean-badge output { display: inline-block; font-size: var(--avg-fitted-size, var(--avg-value-size)); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .avg-x-caption { height: 28px; padding-top: 8px; margin-right: var(--avg-note-width); text-align: right; font-size: 14px; font-weight: 700; }
-    .avg-summary { margin: 0; color: #6c8798; font-size: 15px; line-height: 1.8; }
+    /* 数量相等时让参考线错开，便于辨认。 */
+    #avg-plot.has-equal-values .avg-highest::before { top: -4px; }
+    #avg-plot.has-equal-values .avg-lowest::before { top: 3px; }
+    .avg-mean-badge {
+      position: absolute; left: calc(100% + 4px); top: 0; transform: translateY(-50%);
+      display: grid; gap: 2px; padding: 4px 5px; text-align: center;
+      border: 1px solid #f3cbd2; border-radius: 9px; color: #a62735; background: #fff5f6;
+      font-size: var(--mean-badge-font); line-height: 1.25; white-space: nowrap;
+    }
+    .avg-mean-badge output { font-weight: 800; font-variant-numeric: tabular-nums; }
     @media (max-width: 1000px) {
-      #statistics-scene { --chart-offset: 270px; }
+      .chart-scene { --chart-offset: 288px; }
       .page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; }
       .header-actions { display: contents; }
       .heading { grid-column: 1; grid-row: 1; }
@@ -283,95 +213,54 @@
       .fullscreen { grid-column: 2; grid-row: 1; }
     }
     @media (min-width: 1001px) {
-      .app[data-scene="statistics"] { width: min(88%, 1260px); }
+      .app { width: min(88%, 1260px); }
     }
-    @media (max-width: 960px) {
-      .average-scene { --avg-note-width: 96px; }
-      .avg-graph { grid-template-columns: var(--avg-axis-width) minmax(0, 1fr) var(--avg-note-width); }
-      .avg-mean-note { position: relative; inset: auto; }
-      .avg-mean-badge { left: 8px; right: 0; width: auto; }
-    }
-    @media (max-width: 760px) {
-      .average-scene { --avg-axis-width: 82px; --avg-note-width: 82px; --avg-value-size: 15px; --avg-tick-room: 40px; --avg-handle-size: 48px; }
-      .avg-toolbar { flex-wrap: wrap; gap: 8px; }
-      .avg-graph { grid-template-columns: var(--avg-axis-width) minmax(0, 1fr) var(--avg-note-width); }
-      .avg-mean-note { position: relative; inset: auto; }
-      .avg-mean-badge { left: 8px; right: 0; width: auto; bottom: var(--avg-mean-position, 20%); padding: 5px; font-size: 12px; }
-      .avg-axis-mean { max-width: calc(var(--avg-axis-width) - var(--avg-tick-room)); padding: 3px 4px; font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
-      .avg-column-label { font-size: 13px; }
-      .avg-column-label output { font-size: 18px; }
-      .avg-tick { right: 10px; font-size: 14px; }
+    @media (max-width: 600px) {
+      #average-scene { --chart-controls-height: 42px; }
     }
     @media (max-width: 480px) {
-      .average-scene { --avg-axis-width: 68px; --avg-note-width: 64px; --avg-value-size: 13px; --avg-tick-room: 36px; --avg-handle-size: 44px; }
       .scene-tab { font-size: 14px; padding: 8px 15px; }
-      .avg-toolbar-actions { gap: 6px; }
-      .avg-toolbar-actions .button { padding: 8px; font-size: 13px; }
-      .avg-labels { gap: 4px; }
-      .avg-player-card { padding: 7px 2px 9px; gap: 7px; border-radius: 12px; }
-      .avg-column-label { font-size: 12px; gap: 0; }
-      .avg-column-label .avg-label-number { display: block; width: 100%; }
-      .avg-column-label output { font-size: 18px; }
-      .avg-player-card .counter-buttons { gap: 6px; }
-      .avg-player-card .counter-button { width: 44px; min-width: 44px; height: 44px; }
-      .avg-player-card .counter-buttons { flex-direction: column; align-items: center; }
-      .avg-tick { font-size: 12px; right: 9px; }
-      .avg-axis-mean { font-size: 11px; }
-      .avg-mean-badge { font-size: 10px; }
-      .avg-mean-heading { gap: 0; }
-      .avg-summary { font-size: 13px; }
+      .avg-line-toggle::before { display: none; }
     }
     @media (max-width: 360px) {
-      .avg-column-label { font-size: 11px; }
       .attempt-label, .x-caption { font-size: 12px; }
     }
     @media (min-width: 1500px) and (min-height: 900px) {
-      #statistics-scene { --chart-offset: 285px; }
-      :root { --unit: clamp(52px, 5.6vh, 70px); }
-      .app { width: min(1450px, 100%); padding-top: 28px; }
+      .chart-scene { --chart-offset: 285px; }
+      .app { padding-top: 28px; }
       h1 { font-size: 42px; }
-      .eyebrow, .subheading, .help, .button { font-size: 18px; }
-      .counter-button { width: 62px; height: 54px; }
+      .help, .button { font-size: 18px; }
       .board { padding: 26px 38px; }
     }
     @media (min-width: 761px) and (max-height: 820px) {
       .app { padding-top: 18px; padding-bottom: 15px; }
       .page-header { margin-bottom: 15px; }
       .team-mark { width: 53px; height: 53px; border-radius: 18px; }
-      .eyebrow { font-size: 11px; margin-bottom: 4px; }
       h1 { font-size: 30px; }
-      .subheading { font-size: 13px; margin-top: 4px; }
       .board { padding-top: 16px; padding-bottom: 15px; }
       .below-board { margin-top: 14px; }
     }
     @media (max-width: 760px) {
-      #statistics-scene { --chart-offset: 290px; }
+      .chart-scene { --chart-offset: 290px; }
       .app { padding: 22px 18px; }
       .page-header { gap: 12px; margin-bottom: 18px; }
       .team-mark { width: 52px; height: 52px; border-radius: 17px; }
       .team-mark svg { width: 35px; }
       .heading { gap: 12px; }
-      .eyebrow { font-size: 11px; margin-bottom: 4px; }
-      .subheading { font-size: 13px; }
       .fullscreen { padding: 11px; }
       .fullscreen span { display: none; }
       .board { padding: 18px 19px; border-radius: 22px; }
       .below-board { align-items: flex-start; flex-direction: column; margin-top: 17px; gap: 13px; }
     }
     @media (max-width: 480px) {
-      :root { --unit: clamp(39px, 6vh, 49px); }
       .app { padding: 18px 10px; }
       .heading { gap: 9px; }
       .team-mark { width: 39px; height: 46px; border-radius: 14px; }
       .team-mark svg { width: 30px; }
       h1 { font-size: 21px; letter-spacing: 0; }
-      .eyebrow { font-size: 10px; }
-      .subheading { font-size: 12px; margin-top: 5px; }
       .fullscreen { min-height: 44px; padding: 9px; border-radius: 12px; }
       .board { padding: 15px 13px; }
       .lane { margin: 0 3px; border-radius: 12px 12px 0 0; }
-      .counter-buttons { gap: 5px; }
-      .counter-button { width: 44px; height: 46px; border-radius: 12px; font-size: 28px; }
       .button { font-size: 13px; padding: 10px 13px; }
       .fullscreen { padding: 9px; }
       .help { font-size: 12px; gap: 6px; }
@@ -379,48 +268,27 @@
       .empty-hint { font-size: 11px; }
       .toast { font-size: 15px; padding: 13px 17px; }
     }
-    /* 保留居中的课堂版式；上下共用列宽和底色，数量下方单独摆放加减按钮。 */
-    :root { --unit: clamp(42px, 6.3vh, 76px); }
-    .avg-column::before { inset: 0 6px -24px; border-radius: 15px 15px 0 0; }
-    .avg-x-caption { position: relative; z-index: 6; height: 24px; margin-top: 0; padding-top: 4px; }
-    .avg-labels { gap: 0; margin-top: 0; }
-    .avg-player-card { margin: 0 6px; border: 0; border-radius: 0 0 15px 15px; box-shadow: none; }
-    .avg-player-card:nth-child(3n + 2) { background: #f1f8f5; }
-    .avg-player-card { flex-direction: column; align-items: center; gap: 2px; min-height: 100px; padding: 4px 8px; background: #f3f8fc; }
-    .avg-player-card:nth-child(3n) { background: #fff7ed; }
-    .avg-column-label { flex: none; width: 100%; gap: 3px; min-height: 44px; font-size: 16px; }
-    .avg-column-label output { font-size: 23px; }
-    .avg-player-card .counter-buttons { gap: 10px; margin-top: auto; flex-shrink: 0; }
-    .avg-player-card .counter-button { width: 52px; height: 46px; border-radius: 11px; font-size: 28px; }
     .below-board { margin-top: 12px; gap: 12px; }
     .below-board .button { min-height: 44px; padding: 9px 14px; font-size: 14px; }
-    .help, .avg-summary { font-size: 13px; line-height: 1.6; }
+    .help { font-size: 13px; line-height: 1.6; }
     @media (min-width: 1500px) and (min-height: 900px) {
-      .avg-player-card { min-height: 106px; padding: 6px 10px; }
-      .avg-column-label { font-size: 19px; }
-      .avg-column-label output { font-size: 28px; }
-      .avg-player-card .counter-button { width: 56px; height: 48px; font-size: 30px; }
-      .avg-player-card .counter-buttons { gap: 12px; }
       .below-board .button { font-size: 16px; }
-      .help, .avg-summary { font-size: 15px; }
-    }
-    @media (max-width: 1100px) {
-      .avg-player-card { padding-left: 4px; padding-right: 4px; }
-      .avg-column-label { font-size: 14px; gap: 1px; }
-      .avg-column-label output { font-size: 22px; }
+      .help { font-size: 15px; }
     }
     @media (max-width: 760px) {
       .below-board { margin-top: 12px; gap: 10px; }
     }
     @media (max-width: 480px) {
-      :root { --unit: clamp(39px, 6vh, 49px); }
-      .avg-column::before { left: 3px; right: 3px; }
-      .avg-player-card { margin: 0 3px; padding: 6px 2px; border-radius: 0 0 11px 11px; }
-      .avg-column-label { font-size: 12px; gap: 0; }
-      .avg-column-label output { font-size: 20px; }
-      .avg-player-card .counter-buttons { gap: 4px; }
-      .avg-player-card .counter-button { width: 44px; height: 44px; }
       .below-board .button { padding: 9px 11px; font-size: 13px; }
+    }
+    @media (any-pointer: coarse) {
+      .chart-scene { --touch-controls-height: 8px; }
+      .button, .below-board .button, .scene-tab { min-width: 48px; min-height: 48px; }
+      .chart-actions { gap: 10px; }
+      .ball::before {
+        content: ""; position: absolute;
+        inset: calc((var(--ball-size) - var(--unit)) / 2) -4px;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
@@ -468,22 +336,13 @@
     </defs>
   </svg>
 
-  <main class="app" data-scene="statistics">
+  <main class="app">
     <header class="page-header">
       <div class="heading">
         <div class="team-mark" aria-hidden="true">
-          <svg class="statistics-mark" width="43" height="43" viewBox="0 0 128 128"><use href="#basketball"/></svg>
-          <svg class="average-mark" width="43" height="43" viewBox="0 0 48 48" fill="none">
-            <path d="M7 23c8-10 21-13 32-5-3 12-15 19-27 13l-8 5 3-10-4-6 4 3Z" fill="currentColor"/>
-            <path d="m19 13 7-7 3 8M22 31l5 8 4-12" fill="currentColor"/>
-            <circle cx="32" cy="20" r="2" fill="#edf5f8"/>
-            <path d="m10 9 5 2M3 14l6 1M5 40l6-1" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>
-          </svg>
+          <svg width="43" height="43" viewBox="0 0 128 128"><use href="#basketball"/></svg>
         </div>
-        <div>
-          <h1 id="page-title">小明5次投篮情况</h1>
-          <p class="subheading" id="page-subheading" hidden>上下拖一拖，观察数量与平均数的变化。</p>
-        </div>
+        <h1 id="page-title">小明5次投篮情况</h1>
       </div>
       <div class="header-actions">
       <div class="scene-tabs" role="tablist" aria-label="课堂场景">
@@ -497,7 +356,7 @@
       </div>
     </header>
 
-    <div id="statistics-scene" role="tabpanel" aria-labelledby="tab-statistics">
+    <div class="chart-scene" id="statistics-scene" role="tabpanel" aria-labelledby="tab-statistics">
     <div class="workspace" id="workspace">
     <section class="board" aria-labelledby="page-title" aria-describedby="instructions">
       <div class="graph">
@@ -507,6 +366,7 @@
           <div class="lanes" id="lanes" aria-hidden="true"></div>
           <div class="grid-lines" id="grid-lines" aria-hidden="true"></div>
           <div class="ball-layer" id="ball-layer"></div>
+          <div class="column-count-layer" id="statistics-counts" hidden></div>
         </div>
         <div class="attempt-labels" id="attempt-labels"></div>
         <div class="x-caption">次数</div>
@@ -519,8 +379,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12V5a2 2 0 0 1 4 0v5l1-1a2 2 0 0 1 3 1 2 2 0 0 1 3 2v4c0 4-3 6-6 6-2 0-4-1-5-3l-4-5a2 2 0 0 1 3-2l1 1"/></svg>
         拖动篮球可换列。
       </p>
-      <div class="statistics-actions">
-        <button class="button toggle" id="toggle-counts" type="button" aria-pressed="false" aria-controls="attempt-labels">
+      <div class="chart-actions">
+        <button class="button toggle" id="toggle-counts" type="button" aria-pressed="false" aria-controls="statistics-counts">
           <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-eye"/><path id="eye-slash" d="m3 3 18 18" hidden/></svg>
           <span id="toggle-text">显示数量</span>
         </button>
@@ -533,48 +393,43 @@
     <p class="sr-only" id="keyboard-help">按 Tab 选中篮球，再按左、右方向键换列。拖动时按 Escape 可取消。</p>
     </div>
 
-    <section class="average-scene" id="average-scene" role="tabpanel" aria-labelledby="tab-average" hidden>
-      <div class="board average-board" aria-label="平均数互动统计图" aria-describedby="avg-instructions">
-        <div class="avg-toolbar">
-          <p class="avg-axis-heading">个数</p>
-          <div class="avg-toolbar-actions">
-            <button class="button avg-line-toggle" id="avg-toggle-extremes" type="button" aria-pressed="false" aria-controls="avg-highest-line avg-lowest-line">最高最低线</button>
-            <button class="button reset" id="avg-expand-axis" type="button" aria-controls="avg-y-axis avg-plot">上限设为 20</button>
-          </div>
-        </div>
-        <div class="avg-graph">
-          <div class="avg-y-axis" id="avg-y-axis">
-            <span class="avg-axis-mean" id="avg-axis-mean" aria-hidden="true">40</span>
-          </div>
-          <div class="avg-plot" id="avg-plot">
-            <div class="avg-grid-lines" id="avg-grid-lines" aria-hidden="true"></div>
-            <div class="avg-columns" id="avg-columns"></div>
+    <section class="chart-scene" id="average-scene" role="tabpanel" aria-labelledby="tab-average" hidden>
+      <div class="board" aria-labelledby="page-title">
+        <div class="graph">
+          <p class="axis-heading">个数</p>
+          <div class="y-axis" id="avg-y-axis" aria-hidden="true"></div>
+          <div class="plot" id="avg-plot">
+            <div class="grid-lines" id="avg-grid-lines" aria-hidden="true"></div>
+            <div class="lanes avg-columns" id="avg-columns"></div>
             <div class="avg-extreme-line avg-highest" id="avg-highest-line" aria-hidden="true" hidden></div>
             <div class="avg-extreme-line avg-lowest" id="avg-lowest-line" aria-hidden="true" hidden></div>
-            <div class="avg-mean-line" id="avg-mean-line" aria-hidden="true"></div>
+            <div class="avg-mean-line" id="avg-mean-line" hidden>
+              <div class="avg-mean-badge" id="avg-mean-badge">
+                <span>平均数</span>
+                <span><output id="avg-mean-value"></output> 个</span>
+              </div>
+            </div>
           </div>
-          <div class="avg-mean-note">
-            <div class="avg-mean-badge" id="avg-mean-badge"><span class="avg-mean-heading">平均数<span class="avg-mean-unit"> / 个</span></span><span class="avg-mean-amount"><output id="avg-mean-value">40</output></span></div>
-          </div>
+          <div class="attempt-labels" id="avg-labels"></div>
+          <div class="x-caption">次数</div>
         </div>
-        <div class="avg-x-caption">队员</div>
-        <div class="avg-labels" id="avg-labels"></div>
       </div>
       <footer class="below-board">
-        <div class="avg-summary">
-          <span id="avg-instructions">每个篮球表示1次投篮。拖动篮球或点击 ＋ / － 调整数量。</span>
+        <div class="chart-actions">
+          <button class="button toggle" id="avg-toggle-fifth" type="button" aria-pressed="false" aria-controls="avg-columns avg-labels">显示第五次投篮情况</button>
+          <button class="button toggle" id="avg-toggle-mean" type="button" aria-pressed="false" aria-controls="avg-mean-line">显示平均数</button>
+          <button class="button avg-line-toggle" id="avg-toggle-extremes" type="button" aria-pressed="false" aria-controls="avg-highest-line avg-lowest-line">最高最低线</button>
+          <button class="button reset" id="avg-reset" type="button">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-reset"/></svg>
+            恢复初始数据
+          </button>
         </div>
-        <button class="button reset" id="avg-reset" type="button">
-          <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icon-reset"/></svg>
-          恢复初始数据
-        </button>
       </footer>
-      <p class="sr-only" id="avg-keyboard-help">可按上下或左右方向键将数量增减1，Page Up 和 Page Down 增减约十分之一纵轴上限，Home 设为0，End 设为上限。拖动时按 Escape 取消本次调整。</p>
     </section>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-  <noscript>请在浏览器中启用 JavaScript，以使用拖动和数量按钮。</noscript>
+  <noscript>请在浏览器中启用 JavaScript，以显示图表并使用交互功能。</noscript>
 
   <script>
     'use strict';
@@ -586,6 +441,48 @@
       max: 10
     };
     // =============================================================
+
+    function buildChartAxis(yAxis, gridLines, max) {
+      for (let value = 0; value <= max; value++) {
+        const bottom = 'calc(' + value + ' * var(--unit))';
+        const tick = document.createElement('span');
+        tick.className = 'tick';
+        tick.textContent = value;
+        tick.style.bottom = bottom;
+        yAxis.append(tick);
+        const line = document.createElement('div');
+        line.className = 'grid-line' + (value === 0 ? ' baseline' : '');
+        line.style.bottom = bottom;
+        gridLines.append(line);
+      }
+    }
+
+    function buildAttemptLabel(name) {
+      const attempt = document.createElement('div');
+      attempt.className = 'attempt';
+      const label = document.createElement('span');
+      label.className = 'attempt-label';
+      label.textContent = name;
+      attempt.append(label);
+      return attempt;
+    }
+
+    function createColumnCount(id) {
+      const output = document.createElement('output');
+      output.className = 'column-count';
+      output.id = id;
+      return output;
+    }
+
+    function setColumnCount(output, name, count) {
+      output.value = count;
+      output.setAttribute('aria-label', name + '：' + count + '个');
+      output.style.setProperty('--count', count);
+    }
+
+    function ballBottom(row) {
+      return 'calc(' + (row + .5) + ' * var(--unit) - var(--ball-size) / 2)';
+    }
 
     (() => {
       const MAX = CONFIG.max;
@@ -600,7 +497,9 @@
       const scene = $('statistics-scene');
       scene.style.setProperty('--max', MAX);
       scene.style.setProperty('--attempts', names.length);
+      const plot = $('plot');
       const layer = $('ball-layer');
+      const countsLayer = $('statistics-counts');
       const workspace = $('workspace');
       const attemptLabels = $('attempt-labels');
       const columnCenter = index => ((index + .5) / names.length * 100) + '%';
@@ -614,6 +513,10 @@
       let activeDrag = null;
       let countsVisible = false;
       let toastTimer;
+
+      function updateCountsVisibility() {
+        countsLayer.hidden = !countsVisible || Boolean(activeDrag) || animations.size > 0;
+      }
 
       // 记录篮球最初所属的列。
       function newBallId(column) {
@@ -658,17 +561,7 @@
       }
 
       // 根据配置生成纵轴、网格、投篮列及标签。
-      for (let value = 0; value <= MAX; value++) {
-        const tick = document.createElement('span');
-        tick.className = 'tick';
-        tick.textContent = value;
-        tick.style.bottom = 'calc(' + value + ' * var(--unit))';
-        $('y-axis').append(tick);
-        const line = document.createElement('div');
-        line.className = 'grid-line' + (value === 0 ? ' baseline' : '');
-        line.style.bottom = tick.style.bottom;
-        $('grid-lines').append(line);
-      }
+      buildChartAxis($('y-axis'), $('grid-lines'), MAX);
 
       names.forEach((name, index) => {
         const lane = document.createElement('div');
@@ -682,16 +575,10 @@
         $('lanes').append(lane);
         lane.addEventListener('animationend', () => lane.classList.remove('limit-flash'));
 
-        const attempt = document.createElement('div');
-        attempt.className = 'attempt';
-        const label = document.createElement('span');
-        label.className = 'attempt-label';
-        label.textContent = name;
-        const output = document.createElement('output');
-        output.className = 'attempt-count';
-        output.id = 'count-' + index;
-        attempt.append(label, output);
-        attemptLabels.append(attempt);
+        attemptLabels.append(buildAttemptLabel(name));
+        const output = createColumnCount('count-' + index);
+        output.style.left = columnCenter(index);
+        countsLayer.append(output);
         lanes.push({ lane, hint, empty, output });
       });
 
@@ -713,8 +600,11 @@
 
       // 先记录旧位置，再统一排好新位置；动画只改变外观，不改变数据和落点。
       function render(animate = true) {
+        const shouldAnimate = animate && !reducedMotion.matches;
         const previous = new Map();
-        for (const [id, node] of ballNodes) previous.set(id, node.getBoundingClientRect());
+        if (shouldAnimate) {
+          for (const [id, node] of ballNodes) previous.set(id, node.getBoundingClientRect());
+        }
         for (const animation of animations.values()) animation.cancel();
         animations.clear();
         const liveIds = new Set(columns.flat());
@@ -724,9 +614,7 @@
         columns.forEach((ids, column) => {
           const count = ids.length;
           const { output, empty } = lanes[column];
-          output.value = count;
-          output.setAttribute('aria-label', names[column] + '：' + count + '个');
-          output.hidden = !countsVisible;
+          setColumnCount(output, names[column], count);
           empty.hidden = count !== 0;
           ids.forEach((id, row) => placeBall(id, column, row));
         });
@@ -740,10 +628,12 @@
           node.classList.remove('dragging');
           node.style.cssText = '';
           node.style.left = columnCenter(column);
-          // 每颗篮球居中放在对应的两个刻度之间。
-          node.style.bottom = 'calc(' + (row + .5) + ' * var(--unit) - var(--ball-size) / 2)';
+          node.style.bottom = ballBottom(row);
         }
-        if (!animate || reducedMotion.matches) return;
+        if (!shouldAnimate) {
+          updateCountsVisibility();
+          return;
+        }
         for (const [id, node] of ballNodes) {
           if (activeDrag && activeDrag.id === id) continue;
           const old = previous.get(id);
@@ -756,29 +646,34 @@
             { transform: 'translate(-50%, 0) scale(1)', opacity: 1 }
           ], { duration: 230, easing: 'cubic-bezier(.22,.75,.3,1)' });
           animations.set(id, animation);
-          animation.onfinish = () => { if (animations.get(id) === animation) animations.delete(id); };
+          animation.onfinish = animation.oncancel = () => {
+            if (animations.get(id) !== animation) return;
+            animations.delete(id);
+            updateCountsVisibility();
+          };
         }
+        updateCountsVisibility();
       }
 
       // 落点覆盖整列宽度；在图表外松手则回原位。
       function targetAt(x, y) {
-        const rect = $('plot').getBoundingClientRect();
+        const rect = plot.getBoundingClientRect();
         if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return -1;
         return Math.min(names.length - 1, Math.floor((x - rect.left) / rect.width * names.length));
       }
 
-      function clearHighlights() {
-        lanes.forEach(({ lane }) => lane.classList.remove('drop-target', 'drop-full'));
-      }
-
-      function highlightTarget(x, y) {
-        clearHighlights();
-        const target = targetAt(x, y);
-        if (!activeDrag) return;
+      function highlightTarget(drag, target) {
+        if (target === drag.target) return;
+        if (drag.target >= 0) lanes[drag.target].lane.classList.remove('drop-target', 'drop-full');
+        drag.target = target;
         if (target < 0) return;
-        const full = target !== activeDrag.from && columns[target].length >= MAX;
+        const full = target !== drag.from && columns[target].length >= MAX;
         lanes[target].lane.classList.add(full ? 'drop-full' : 'drop-target');
         lanes[target].hint.textContent = full ? '这列已满' : '放到这里';
+      }
+
+      function positionDraggedBall(drag, x, y) {
+        drag.node.style.translate = (x - drag.startX) + 'px ' + (y - drag.startY) + 'px';
       }
 
       workspace.addEventListener('pointerdown', event => {
@@ -791,42 +686,55 @@
         const from = locationOf(id);
         if (from === -1) return;
         const rect = node.getBoundingClientRect();
+        const target = targetAt(event.clientX, event.clientY);
         const animation = animations.get(id);
         if (animation) { animation.cancel(); animations.delete(id); }
-        activeDrag = {
+        const drag = {
           id, node, from, pointerId: event.pointerId,
-          offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top
+          startX: event.clientX, startY: event.clientY,
+          x: event.clientX, y: event.clientY, target: -1, frame: null
         };
+        activeDrag = drag;
+        updateCountsVisibility();
+        // 手指按住时将篮球稍微抬高，落点仍以手指位置为准。
+        const lift = event.pointerType === 'touch' ? Math.max(16, Math.min(28, rect.height * .6)) : 0;
         node.classList.add('dragging');
         node.style.left = rect.left + 'px';
-        node.style.top = rect.top + 'px';
+        node.style.top = (rect.top - lift) + 'px';
         node.style.bottom = 'auto';
         node.style.width = rect.width + 'px';
         node.style.height = rect.height + 'px';
         document.body.classList.add('is-dragging');
         try { node.setPointerCapture(event.pointerId); }
         catch (_) { endDrag(null, true); return; }
-        highlightTarget(event.clientX, event.clientY);
+        highlightTarget(drag, target);
       });
 
       window.addEventListener('pointermove', event => {
-        if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
-        if (event.cancelable) event.preventDefault();
-        activeDrag.node.style.left = (event.clientX - activeDrag.offsetX) + 'px';
-        activeDrag.node.style.top = (event.clientY - activeDrag.offsetY) + 'px';
-        highlightTarget(event.clientX, event.clientY);
-      }, { passive: false });
+        const drag = activeDrag;
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        if (drag.frame !== null) return;
+        drag.frame = requestAnimationFrame(() => {
+          drag.frame = null;
+          highlightTarget(drag, targetAt(drag.x, drag.y));
+          positionDraggedBall(drag, drag.x, drag.y);
+        });
+      }, { passive: true });
 
       function endDrag(event, cancelled = false) {
         if (!activeDrag || (event && event.pointerId !== activeDrag.pointerId)) return;
         const drag = activeDrag;
         const target = !cancelled && event ? targetAt(event.clientX, event.clientY) : -1;
+        if (drag.frame !== null) cancelAnimationFrame(drag.frame);
+        if (!cancelled && event) positionDraggedBall(drag, event.clientX, event.clientY);
         // 先解除活动状态，再释放指针；lostpointercapture 不会重复提交。
         activeDrag = null;
         try {
           if (drag.node.hasPointerCapture(drag.pointerId)) drag.node.releasePointerCapture(drag.pointerId);
         } catch (_) { /* 浏览器已经取消的指针无需再次释放。 */ }
-        clearHighlights();
+        highlightTarget(drag, -1);
         document.body.classList.remove('is-dragging');
         if (target >= 0) moveBall(drag.id, drag.from, target);
         render();
@@ -900,36 +808,84 @@
     })();
 
     // ==================== 平均数探究：独立的初始数据 ====================
-    // 这里的配置和状态不会改动原投篮统计场景。恢复按钮恢复本场景的数量和默认上限。
     const AVERAGE_CONFIG = {
-      players: ['队员1', '队员2', '队员3'],
-      initial: [2, 6, 4],
+      initial: [4, 5, 6, 5, 10],
       max: 10
     };
 
     (() => {
       const $ = id => document.getElementById(id);
-      const scene = $('average-scene');
-      const names = AVERAGE_CONFIG.players.map(String);
-      const initial = AVERAGE_CONFIG.initial.slice();
-      const initialMax = AVERAGE_CONFIG.max;
-      const expandedMax = 20;
-      if (!names.length || names.length !== initial.length || !Number.isSafeInteger(initialMax) || initialMax < 1 || initialMax > expandedMax ||
-          initial.some(value => !Number.isSafeInteger(value) || value < 0 || value > initialMax)) {
-        throw new Error('请检查平均数配置：人数与数据应对应，数量应为非负整数，默认上限应在1至20之间并覆盖初始数据。');
+      const { initial, max } = AVERAGE_CONFIG;
+      if (initial.length !== 5 || !Number.isSafeInteger(max) || max < 1 ||
+          initial.some(value => !Number.isSafeInteger(value) || value < 0 || value > max)) {
+        throw new Error('请检查平均数配置：五次数量应为0至纵轴上限之间的整数。');
       }
-      scene.style.setProperty('--avg-players', names.length);
-      let values = initial.slice();
-      let axisMax = initialMax;
-      let drag = null;
+
+      const scene = $('average-scene');
       const plot = $('avg-plot');
+      const columns = $('avg-columns');
+      const labels = $('avg-labels');
       const highestLine = $('avg-highest-line');
       const lowestLine = $('avg-lowest-line');
+      const meanLine = $('avg-mean-line');
+      const meanValue = $('avg-mean-value');
       const toggleExtremes = $('avg-toggle-extremes');
-      const expandAxis = $('avg-expand-axis');
-      const items = [];
-      const format = number => number.toFixed(2).replace(/\.?0+$/, '');
-      const notify = message => document.dispatchEvent(new CustomEvent('classroom:notice', { detail: { message } }));
+      const toggleFifth = $('avg-toggle-fifth');
+      const toggleMean = $('avg-toggle-mean');
+      const chartHeightAt = value => 'calc(' + value + ' * var(--unit))';
+
+      scene.style.setProperty('--max', max);
+      buildChartAxis($('avg-y-axis'), $('avg-grid-lines'), max);
+
+      const rounds = initial.map((count, index) => {
+        const name = '第' + (index + 1) + '次';
+        const label = buildAttemptLabel(name);
+        labels.append(label);
+
+        const column = document.createElement('div');
+        column.className = 'avg-column';
+        for (let row = 0; row < count; row++) {
+          const ball = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          ball.classList.add('avg-unit-ball');
+          ball.setAttribute('viewBox', '0 0 128 128');
+          ball.setAttribute('aria-hidden', 'true');
+          const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+          use.setAttribute('href', '#basketball');
+          ball.append(use);
+          ball.style.bottom = ballBottom(row);
+          column.append(ball);
+        }
+        const output = createColumnCount('avg-count-' + index);
+        setColumnCount(output, name, count);
+        column.append(output);
+        columns.append(column);
+        return { column, label };
+      });
+      const fifth = rounds[4];
+
+      function setFifthVisible(visible) {
+        fifth.column.hidden = !visible;
+        fifth.label.hidden = !visible;
+        toggleFifth.textContent = visible ? '隐藏第五次投篮情况' : '显示第五次投篮情况';
+        toggleFifth.setAttribute('aria-pressed', String(visible));
+
+        const values = visible ? initial : initial.slice(0, 4);
+        scene.style.setProperty('--attempts', values.length);
+        const highest = Math.max(...values);
+        const lowest = Math.min(...values);
+        highestLine.style.bottom = chartHeightAt(highest);
+        lowestLine.style.bottom = chartHeightAt(lowest);
+        plot.classList.toggle('has-equal-values', highest === lowest);
+        const mean = values.reduce((total, value) => total + value, 0) / values.length;
+        meanLine.style.bottom = chartHeightAt(mean);
+        meanValue.value = mean;
+      }
+
+      function setMeanVisible(visible) {
+        meanLine.hidden = !visible;
+        toggleMean.textContent = visible ? '隐藏平均数' : '显示平均数';
+        toggleMean.setAttribute('aria-pressed', String(visible));
+      }
 
       function setExtremesVisible(visible) {
         highestLine.hidden = !visible;
@@ -937,299 +893,29 @@
         toggleExtremes.setAttribute('aria-pressed', String(visible));
       }
 
+      toggleFifth.addEventListener('click', () => setFifthVisible(fifth.column.hidden));
+      toggleMean.addEventListener('click', () => setMeanVisible(meanLine.hidden));
       toggleExtremes.addEventListener('click', () => setExtremesVisible(highestLine.hidden));
-
-      names.forEach((name, index) => {
-        const label = document.createElement('div');
-        label.className = 'avg-column-label';
-        const nameLabel = document.createElement('span');
-        nameLabel.textContent = name + '：';
-        const numberLabel = document.createElement('span');
-        numberLabel.className = 'avg-label-number';
-        const output = document.createElement('output');
-        output.id = 'avg-count-' + index;
-        numberLabel.append(output, '个');
-        label.append(nameLabel, numberLabel);
-        const card = document.createElement('div');
-        card.className = 'avg-player-card';
-        const buttons = document.createElement('div');
-        buttons.className = 'counter-buttons';
-        const minus = document.createElement('button');
-        minus.type = 'button';
-        minus.className = 'counter-button';
-        minus.textContent = '−';
-        const plus = document.createElement('button');
-        plus.type = 'button';
-        plus.className = 'counter-button plus';
-        plus.textContent = '＋';
-        minus.addEventListener('click', () => adjust(index, -1));
-        plus.addEventListener('click', () => adjust(index, 1));
-        card.addEventListener('animationend', () => card.classList.remove('limit-flash'));
-        buttons.append(minus, plus);
-        card.append(label, buttons);
-        $('avg-labels').append(card);
-
-        const column = document.createElement('div');
-        column.className = 'avg-column';
-        const unitBalls = document.createElement('div');
-        unitBalls.className = 'avg-unit-balls';
-        unitBalls.setAttribute('aria-hidden', 'true');
-        const handle = document.createElement('button');
-        handle.type = 'button';
-        handle.className = 'avg-handle';
-        handle.dataset.index = index;
-        handle.setAttribute('role', 'slider');
-        handle.setAttribute('aria-orientation', 'vertical');
-        handle.setAttribute('aria-valuemin', '0');
-        handle.setAttribute('aria-describedby', 'avg-keyboard-help');
-        handle.addEventListener('lostpointercapture', event => {
-          if (drag && drag.node === handle && drag.pointerId === event.pointerId) finishDrag(null, true);
-        });
-        column.append(unitBalls, handle);
-        $('avg-columns').append(column);
-
-        items.push({ output, card, minus, plus, column, unitBalls, handle });
-      });
-
-      // 一般使用五个等距区间；上限小于5时按每个整数生成刻度。
-      function buildAxis() {
-        expandAxis.setAttribute('aria-disabled', String(axisMax >= expandedMax));
-        $('avg-y-axis').querySelectorAll('.avg-tick').forEach(node => node.remove());
-        $('avg-grid-lines').replaceChildren();
-        const intervals = Math.min(5, axisMax);
-        for (let i = 0; i <= intervals; i++) {
-          const position = (i / intervals * 100) + '%';
-          const tick = document.createElement('span');
-          tick.className = 'avg-tick';
-          tick.textContent = format(axisMax * i / intervals);
-          tick.style.bottom = position;
-          tick.setAttribute('aria-hidden', 'true');
-          $('avg-y-axis').append(tick);
-          const line = document.createElement('div');
-          line.className = 'avg-grid-line' + (i === 0 ? ' baseline' : '');
-          line.style.bottom = position;
-          $('avg-grid-lines').append(line);
-        }
-      }
-
-      function update() {
-        values.forEach((value, index) => {
-          const item = items[index];
-          const percent = value / axisMax * 100;
-          item.output.textContent = value;
-          item.output.setAttribute('aria-label', names[index] + '：' + value + '个');
-          while (item.unitBalls.children.length > value) item.unitBalls.lastElementChild.remove();
-          while (item.unitBalls.children.length < value) {
-            const ball = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            ball.classList.add('avg-unit-ball');
-            ball.setAttribute('viewBox', '0 0 128 128');
-            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-            use.setAttribute('href', '#basketball');
-            ball.append(use);
-            item.unitBalls.append(ball);
-          }
-          Array.from(item.unitBalls.children).forEach((ball, row) => {
-            // 第n颗球的上沿对应n刻度。
-            ball.style.bottom = 'calc(' + ((row + 1) / axisMax * 100) + '% - var(--avg-icon-size, 12px))';
-            ball.classList.toggle('is-top-ball', row === value - 1);
-          });
-          // 手柄对齐顶端篮球，整个触摸目标始终位于绘图区内。
-          const handleBottom = value > 0
-            ? 'calc(' + percent + '% - var(--avg-icon-size, 12px) / 2 - var(--avg-handle-size) / 2)'
-            : 'calc(' + percent + '% - var(--avg-handle-size) / 2)';
-          item.handle.style.bottom = 'clamp(0px, ' + handleBottom + ', calc(100% - var(--avg-handle-size)))';
-          item.handle.setAttribute('aria-label', '上下拖动调整' + names[index] + '的投篮数量');
-          item.handle.setAttribute('aria-valuemax', axisMax);
-          item.handle.setAttribute('aria-valuenow', value);
-          item.handle.setAttribute('aria-valuetext', value + '个');
-          item.minus.disabled = value === 0;
-          item.minus.setAttribute('aria-label', '给' + names[index] + '减少1个篮球');
-          item.plus.setAttribute('aria-disabled', String(value >= axisMax));
-          item.plus.setAttribute('aria-label', '给' + names[index] + '增加1个篮球');
-        });
-        const highest = Math.max(...values);
-        const lowest = Math.min(...values);
-        highestLine.style.bottom = (highest / axisMax * 100) + '%';
-        lowestLine.style.bottom = (lowest / axisMax * 100) + '%';
-        plot.classList.toggle('has-equal-values', highest === lowest);
-        const sum = values.reduce((total, value) => total + value, 0);
-        const mean = sum / values.length;
-        // 位置使用原始 mean，仅标签格式化；例如 1、2、4 的位置始终按 7÷3 计算。
-        const position = (mean / axisMax * 100) + '%';
-        $('avg-mean-line').style.bottom = position;
-        $('avg-axis-mean').style.bottom = position;
-        scene.style.setProperty('--avg-mean-position', position);
-        $('avg-axis-mean').textContent = format(mean);
-        $('avg-mean-value').textContent = format(mean);
-        $('avg-mean-value').setAttribute('aria-label', '平均数：' + format(mean) + '个');
-        fitPictographs();
-        fitMeanLabel();
-      }
-
-      function fitPictographs() {
-        if (scene.hidden) return;
-        const height = plot.getBoundingClientRect().height;
-        if (!height) return;
-        items.forEach(item => {
-          const ballArea = item.unitBalls.getBoundingClientRect().width;
-          const size = Math.max(1, Math.min(48, height / axisMax * .92, ballArea * .94));
-          item.column.style.setProperty('--avg-icon-size', size + 'px');
-          const width = item.column.getBoundingClientRect().width;
-          const handleSize = item.handle.getBoundingClientRect().width;
-          // 大的透明触摸目标覆盖顶端篮球及相邻箭头，图标和手柄均保持在各列内。
-          const preferredCenter = ballArea / 2 + size / 2 + 30 - handleSize / 2;
-          const center = Math.max(handleSize / 2, Math.min(preferredCenter, width - handleSize / 2));
-          item.handle.style.left = center + 'px';
-        });
-      }
-
-      function fitMeanLabel() {
-        if (scene.hidden) return;
-        const output = $('avg-mean-value');
-        const amount = output.parentElement;
-        output.style.removeProperty('--avg-fitted-size');
-        const available = amount.getBoundingClientRect().width;
-        const natural = output.getBoundingClientRect().width;
-        if (available > 0 && natural > available) {
-          const preferred = parseFloat(getComputedStyle(output).fontSize);
-          output.style.setProperty('--avg-fitted-size', (preferred * (available - .5) / natural) + 'px');
-        }
-        const badge = $('avg-mean-badge');
-        badge.style.setProperty('--avg-badge-clearance', (badge.getBoundingClientRect().height / 2 + 8) + 'px');
-      }
-
-      // 只观察固定标注栏的宽度，字号变化不会反过来改变图表布局。
-      if (typeof ResizeObserver !== 'undefined') {
-        const meanLabelObserver = new ResizeObserver(fitMeanLabel);
-        meanLabelObserver.observe($('avg-mean-badge').parentElement);
-        const pictographObserver = new ResizeObserver(fitPictographs);
-        pictographObserver.observe(plot);
-      }
-      window.addEventListener('resize', fitMeanLabel);
-      window.addEventListener('resize', fitPictographs);
-      document.addEventListener('classroom:scenechange', event => {
-        if (event.detail.scene === 'average') requestAnimationFrame(() => { fitMeanLabel(); fitPictographs(); });
-      });
-
-      function setValue(index, value) {
-        const next = Math.max(0, Math.min(axisMax, Math.round(value)));
-        if (values[index] === next) return;
-        values[index] = next;
-        update();
-      }
-
-      function adjust(index, delta) {
-        if (drag) return;
-        if (delta > 0 && values[index] >= axisMax) {
-          const hint = axisMax < expandedMax ? '，可点击上方按钮将纵轴上限设为20。' : '。';
-          notify(names[index] + '最多可设为' + axisMax + '个' + hint);
-          const card = items[index].card;
-          card.classList.remove('limit-flash');
-          void card.offsetWidth;
-          card.classList.add('limit-flash');
-          return;
-        }
-        setValue(index, values[index] + delta);
-      }
-
-      // 使用数值增量映射拖动距离，按下的位置不影响结果，也不会改变页面滚动位置。
-      $('avg-columns').addEventListener('pointerdown', event => {
-        const topBall = event.target.closest('.avg-unit-ball.is-top-ball');
-        const handle = event.target.closest('.avg-handle') || (topBall && topBall.closest('.avg-column').querySelector('.avg-handle'));
-        if (!handle || event.button !== 0) return;
-        event.preventDefault();
-        if (drag || event.isPrimary === false || scene.hidden) return;
-        const index = Number(handle.dataset.index);
-        const height = plot.getBoundingClientRect().height;
-        if (!height) return;
-        drag = { node: handle, index, pointerId: event.pointerId, startY: event.clientY, startValue: values[index], height, max: axisMax };
-        handle.classList.add('is-adjusting');
-        document.body.classList.add('is-average-dragging');
-        try { handle.setPointerCapture(event.pointerId); }
-        catch (_) { finishDrag(null, true); }
-      });
-
-      function updateDrag(event) {
-        if (!drag || event.pointerId !== drag.pointerId) return;
-        if (event.cancelable) event.preventDefault();
-        setValue(drag.index, drag.startValue + (drag.startY - event.clientY) / drag.height * drag.max);
-      }
-
-      function finishDrag(event, cancelled = false) {
-        if (!drag || (event && event.pointerId !== drag.pointerId)) return;
-        if (event && !cancelled) updateDrag(event);
-        const previous = drag;
-        drag = null;
-        previous.node.classList.remove('is-adjusting');
-        document.body.classList.remove('is-average-dragging');
-        try {
-          if (previous.node.hasPointerCapture(previous.pointerId)) previous.node.releasePointerCapture(previous.pointerId);
-        } catch (_) { /* 已由浏览器释放的指针不需要再次处理。 */ }
-        if (cancelled) setValue(previous.index, previous.startValue);
-      }
-
-      window.addEventListener('pointermove', updateDrag, { passive: false });
-      window.addEventListener('pointerup', event => finishDrag(event));
-      window.addEventListener('pointercancel', event => finishDrag(event, true));
-      window.addEventListener('blur', () => finishDrag(null, true));
-      window.addEventListener('resize', () => finishDrag(null, true));
-      document.addEventListener('visibilitychange', () => { if (document.hidden) finishDrag(null, true); });
-      document.addEventListener('classroom:scenechange', () => finishDrag(null, true));
-      document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && drag) { event.preventDefault(); finishDrag(null, true); }
-      });
-      $('avg-columns').addEventListener('contextmenu', event => event.preventDefault());
-      $('avg-columns').addEventListener('dragstart', event => event.preventDefault());
-      $('avg-columns').addEventListener('keydown', event => {
-        const handle = event.target.closest('.avg-handle');
-        if (!handle || drag) return;
-        const index = Number(handle.dataset.index);
-        const page = Math.max(1, Math.round(axisMax / 10));
-        const changes = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: page, PageDown: -page };
-        if (Object.prototype.hasOwnProperty.call(changes, event.key)) {
-          event.preventDefault();
-          adjust(index, changes[event.key]);
-        } else if (event.key === 'Home' || event.key === 'End') {
-          event.preventDefault();
-          setValue(index, event.key === 'Home' ? 0 : axisMax);
-        }
-      });
-
-      expandAxis.addEventListener('click', () => {
-        if (axisMax >= expandedMax) return;
-        finishDrag(null, true);
-        axisMax = expandedMax;
-        buildAxis();
-        update();
-      });
       $('avg-reset').addEventListener('click', () => {
-        finishDrag(null, true);
-        values = initial.slice();
+        setFifthVisible(false);
+        setMeanVisible(false);
         setExtremesVisible(false);
-        items.forEach(({ card }) => card.classList.remove('limit-flash'));
-        axisMax = initialMax;
-        buildAxis();
-        update();
-        notify('已恢复平均数探究的初始数据和默认纵坐标。');
+        document.dispatchEvent(new CustomEvent('classroom:notice', { detail: { message: '已恢复小军的初始展示。' } }));
       });
-      buildAxis();
-      update();
+      setFifthVisible(false);
     })();
 
     // 场景切换仅管理显示，两个场景的数量、坐标设置和操作记录相互独立。
     (() => {
-      const app = document.querySelector('.app');
       const title = document.getElementById('page-title');
-      const subheading = document.getElementById('page-subheading');
       const tabs = Array.from(document.querySelectorAll('.scene-tab'));
       let current = 'statistics';
       function selectScene(name) {
         if (name === current) return;
         document.dispatchEvent(new CustomEvent('classroom:scenechange', { detail: { scene: name } }));
         current = name;
-        app.dataset.scene = name;
-        title.textContent = name === 'statistics' ? '小明5次投篮情况' : '飞鱼队平均数探究';
-        subheading.hidden = name === 'statistics';
+        title.textContent = name === 'statistics' ? '小明5次投篮情况' : '小军5次投篮情况';
+        document.title = '篮球 · ' + title.textContent;
         document.getElementById('statistics-scene').hidden = name !== 'statistics';
         document.getElementById('average-scene').hidden = name !== 'average';
         tabs.forEach(tab => {
